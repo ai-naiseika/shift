@@ -624,7 +624,7 @@ function exportCSV() {
   const rows = shifts().slice().sort((a, b) => a.day - b.day || a.staff.localeCompare(b.staff) || toMin(a.start) - toMin(b.start))
     .map(s => { const span = toMin(s.end) - toMin(s.start);
       return [s.staff, (person(s.staff) || {}).name || '', shiftDate(week, s.day), s.start, s.end, breakOf(span), s.role].map(csvCell).join(','); });
-  return '﻿' + HEADER + '\r\n' + rows.join('\r\n') + '\r\n';
+  return '\uFEFF' + HEADER + '\r\n' + rows.join('\r\n') + '\r\n';
 }
 document.getElementById('exportBtn').onclick = () => {
   const a = el('a');
@@ -636,7 +636,7 @@ document.getElementById('exportBtn').onclick = () => {
 };
 function parseCSV(text) {
   const out = [];
-  for (const line of text.replace(/^﻿/, '').split(/\r?\n/)) {
+  for (const line of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
     if (!line.trim()) continue;
     const cells = [];
     let cur = '', q = false;
