@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+<title>シフト表（見本）</title>
+<meta name="description" content="ドラッグで組むシフト表の見本です。時給・勤務形態・人件費の予算・時間帯の人数・勤怠へのCSV。店も人もすべて架空です。">
+<link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a6fb0">
+<meta name="apple-mobile-web-app-title" content="シフト表">
+<meta property="og:type" content="website">
+<meta property="og:title" content="シフト表（見本）">
+<meta property="og:description" content="ドラッグで組むシフト表の見本。時給・勤務形態・人件費の予算・時間帯の人数・勤怠へのCSV。店も人も架空です。">
+<meta property="og:image" content="https://ai-naiseika.github.io/shift/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* シフト表（見本）── 連載「AI内製化の羅針盤」#45 の見本。店も人も架空。外へ通信しない・記録はこの端末の中だけ。
+   ドラッグは pointer で作る（HTML5 のドラッグは指で効かないため）。判定は ../検査_シフト.py */
+:root{--ink:#26303a;--sub:#66707b;--line:#dfe4ea;--bg:#f6f8fa;--card:#fff;--accent:#2a6fb0;--warn:#b4561f;--warnbg:#fff1e6;--ok:#2f8a5c;--short:#e2574c;--over:#8fb8de;--band:#fff8e6}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:1180px;margin:0 auto;padding:12px 12px 40px}
+h1{margin:4px 0 8px;font-size:20px}
+h1 small{font-size:12px;color:var(--sub);font-weight:400;margin-left:.5em}
+h2{margin:0 0 8px;font-size:15px;color:var(--accent)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:40px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 12px}
+.band{margin:0 0 12px;padding:10px 12px;border:1px dashed #d9b77a;border-radius:10px;background:var(--band);font-size:13.5px;line-height:1.6}
+.band b{color:#8a5a00}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar label{font-size:13px;color:var(--sub)}
+.week{font-weight:700;font-size:16px;min-width:11em;text-align:center}
+.sums{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:baseline;margin-top:8px}
+.sums .big{font-size:22px;font-weight:800}
+#budget{width:8.5em;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px}
+#budgetDiff.over{color:var(--warn);font-weight:700}
+#budgetDiff.in{color:var(--ok);font-weight:700}
+/* シフトの型 */
+.palette{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.pattern{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;padding:6px 10px;border-radius:10px;border:2px solid var(--accent);background:#eef5fc;font-size:13.5px;line-height:1.3}
+.pattern b{display:block}
+/* 週の表 */
+.gridwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
+table.grid{border-collapse:separate;border-spacing:0;min-width:760px;width:100%}
+.grid th,.grid td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);vertical-align:top}
+.grid thead th{position:sticky;top:0;background:#eef2f6;font-size:13px;padding:6px 4px;text-align:center}
+.grid th.who{min-width:132px;text-align:left;padding:6px 8px;font-size:13px;background:#fff;position:sticky;left:0;z-index:1}
+.grid th.who small{display:block;color:var(--sub);font-weight:400}
+.grid tfoot td{font-size:12.5px;text-align:center;color:var(--sub);padding:4px}
+.cell{height:64px;min-width:88px;padding:3px;background:#fff}
+.cell.offwish{background:repeating-linear-gradient(45deg,#fafafa,#fafafa 6px,#f0f0f0 6px,#f0f0f0 12px)}
+.cell.offwish::before{content:"休み希望";display:block;font-size:10.5px;color:#9a9a9a}
+.cell.closed{background:#eceff2}
+.cell.over{outline:3px solid var(--accent);outline-offset:-3px}
+.shift{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;border-radius:8px;padding:4px 6px;font-size:12px;line-height:1.35;color:#fff}
+.shift b{display:block;font-size:12.5px;white-space:nowrap}
+.shift span{display:block;white-space:nowrap}
+.grid th.who small{white-space:nowrap}
+.weeknav{margin-top:8px;flex-wrap:nowrap}
+.weeknav .week{flex:1}
+@media (max-width:640px){
+  table.grid{min-width:0}
+  .grid th.who{min-width:92px;padding:6px 6px;font-size:12.5px}
+  .grid th.who small{font-size:10.5px}
+  .cell{min-width:78px}
+  .weeknav .week{min-width:0;font-size:15px}
+}
+.shift.warn{box-shadow:0 0 0 2px var(--warn)}
+.ghost{position:fixed;z-index:50;pointer-events:none;opacity:.85;transform:translate(-50%,-50%);box-shadow:0 6px 16px rgba(0,0,0,.25)}
+/* 時間帯の人数 */
+.cov{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.cov table{border-collapse:collapse;font-size:11px}
+.cov th{font-weight:400;color:var(--sub);padding:0 4px 0 0;text-align:right;white-space:nowrap}
+.cov thead th{text-align:center;padding:0}
+.cov td{width:18px;height:18px;text-align:center;border:1px solid #fff}
+.cov td.ok{background:#cfe8da}
+.cov td.short{background:var(--short);color:#fff;font-weight:700}
+.cov td.over{background:var(--over)}
+.cov td.closed{background:#eceff2}
+.legend{font-size:12px;color:var(--sub);margin-top:4px}
+/* 知らせ */
+#alerts{margin:0;padding-left:1.2em}
+#alerts li{margin:3px 0;color:var(--warn)}
+.none{color:var(--ok)}
+/* 人の設定 */
+.people{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.person{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.person .f{display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap}
+.person input[type=text],.person input[type=number],.person select{min-height:34px;border:1px solid var(--line);border-radius:6px;padding:0 6px;max-width:100%}
+.person input[type=number]{width:6.5em}
+.person .chk{display:inline-flex;align-items:center;gap:3px;margin-right:6px}
+/* 勤怠 */
+#compare{border-collapse:collapse;font-size:13px;margin-top:8px}
+#compare th,#compare td{border-bottom:1px solid var(--line);padding:4px 8px;text-align:right}
+#compare th:first-child,#compare td:first-child{text-align:left}
+#compare .plus{color:var(--warn);font-weight:700}
+/* 直す窓 */
+#editor{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.12);padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+#editor[hidden]{display:none}
+#editor .bar input,#editor .bar select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 6px}
+footer{margin-top:20px;color:var(--sub);font-size:12px;line-height:1.7}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1>シフト表<small>見本</small></h1>
+  <p class="band"><b>これは見本です。</b>店も人も架空です。下の「シフトの型」を、表のマスへドラッグして置いてみてください（スマホは指で）。置いたシフトは、ドラッグで別の日や人へ動かせます。押すと時刻や役割を直せます。記録はこの端末の中だけに残ります。</p>
+
+  <section class="card">
+    <div class="bar">
+      <label for="biz">業態</label>
+      <select id="biz"></select>
+      <button type="button" id="thisWeek">今週へ</button>
+      <button type="button" id="copyWeek">前の週を写す</button>
+    </div>
+    <div class="bar weeknav">
+      <button type="button" id="prevWeek" aria-label="前の週">‹</button>
+      <span class="week" id="weekText"></span>
+      <button type="button" id="nextWeek" aria-label="次の週">›</button>
+    </div>
+    <div class="sums">
+      <span>週の人件費 <span class="big" id="costWeek"></span></span>
+      <span><label for="budget">週の予算（円）</label> <input type="number" id="budget" min="0" step="1000" inputmode="numeric"></span>
+      <span id="budgetDiff"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>シフトの型（ドラッグして表へ）</h2>
+    <div class="palette" id="palette"></div>
+    <div class="gridwrap"><table class="grid" id="grid"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>知らせ</h2>
+    <ul id="alerts"></ul>
+  </section>
+
+  <section class="card">
+    <h2>時間帯の人数（役割ごと）</h2>
+    <div class="cov" id="coverage"></div>
+    <p class="legend">数字＝その時間にいる人数。赤＝要る人数に足りない／緑＝足りている／青＝多い。赤い所に型を置いていくと、埋まっていきます。要る人数は業態のひな形です。</p>
+  </section>
+
+  <section class="card">
+    <h2>人の設定（時給・勤務形態・役割）</h2>
+    <div class="people" id="people"></div>
+    <p><button type="button" id="addPerson">人を足す</button></p>
+  </section>
+
+  <section class="card">
+    <h2>勤怠とつなぐ（CSV）</h2>
+    <p>この週のシフトを CSV で書き出して、勤怠の仕組みに読みこめます。打刻の実績（同じ列の CSV）を読みこむと、予定との差を人ごとに出します。</p>
+    <div class="bar">
+      <button type="button" id="exportBtn">この週を CSV で書き出す</button>
+      <label for="importFile">実績の CSV を読みこむ</label>
+      <input type="file" id="importFile" accept=".csv,text/csv">
+    </div>
+    <p class="legend">列：社員番号,名前,日付,開始,終了,休憩（分）,役割</p>
+    <table id="compare"></table>
+  </section>
+
+  <footer>
+    休憩は、シフトが6時間を超えたら45分、8時間45分を超えたら60分を引いて、人件費を出しています（労働基準法 第34条：労働時間が6時間を超えたら45分以上、8時間を超えたら1時間以上）。実際の休憩は、自社の決まりに合わせてください。扶養の上限や社会保険の条件は年ごとに変わるので、人ごとに自社で確かめて入れてください（アプリの中に決まった数字は入れていません）。<br>
+    <b>ご利用にあたって</b>：この見本のご利用は自己責任でお願いします。店・人・時給はすべて架空です。記録はこの端末の中にだけ残り、外へは送りません。<br>
+    <a href="https://ai-naiseika.github.io/">制作：AI内製化工房 MITA ›</a>
+  </footer>
+</main>
+
+<div id="editor" hidden>
+  <h2 id="edTitle"></h2>
+  <div class="bar">
+    <label>開始 <input type="time" id="edStart" step="900"></label>
+    <label>終了 <input type="time" id="edEnd" step="900"></label>
+    <label>役割 <select id="edRole"></select></label>
+    <button type="button" id="edSave">保存</button>
+    <button type="button" id="edDelete">消す</button>
+    <button type="button" id="edClose">閉じる</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ---- 業態のひな形（店も人も架空）----
+const DAYS = '月火水木金土日';
+const TEMPLATES = {
+  cafe: {label: 'カフェ', open: [8, 20], closed: [], roles: ['ホール', 'キッチン'],
+    color: {'ホール': '#2a6fb0', 'キッチン': '#b4561f'},
+    need: {'ホール': [[8, 20, 1], [12, 14, 2]], 'キッチン': [[10, 20, 1]]},
+    patterns: [['早番', '08:00', '14:00'], ['中番', '11:00', '17:00'], ['遅番', '14:00', '20:00'], ['通し', '09:00', '18:00']],
+    staff: [
+      ['S01', '佐藤', '社員', 1600, false, 0, 5, 9, ['キッチン', 'ホール'], []],
+      ['S02', '鈴木', 'パート', 1150, true, 1200000, 3, 6, ['ホール'], [5, 6]],
+      ['S03', '高橋', 'アルバイト', 1100, false, 0, 3, 6, ['ホール', 'キッチン'], [0, 1]],
+      ['S04', '田中', 'パート', 1200, false, 0, 5, 6, ['キッチン'], [6]],
+      ['S05', '伊藤', 'アルバイト', 1100, false, 0, 3, 8, ['ホール'], [2]]],
+    week: [['S01', 0, 3, 'キッチン'], ['S02', 0, 1, 'ホール'], ['S04', 0, 0, 'キッチン'], ['S05', 0, 2, 'ホール'],
+      ['S01', 1, 3, 'キッチン'], ['S04', 1, 1, 'キッチン'], ['S05', 1, 2, 'ホール'],
+      ['S02', 2, 1, 'ホール'], ['S04', 2, 0, 'キッチン'], ['S03', 2, 2, 'ホール'],
+      ['S01', 3, 3, 'キッチン'], ['S04', 3, 0, 'キッチン'], ['S03', 3, 2, 'ホール'],
+      ['S01', 4, 3, 'キッチン'], ['S02', 4, 0, 'ホール'], ['S04', 4, 1, 'キッチン'], ['S05', 4, 2, 'ホール'],
+      ['S01', 5, 3, 'キッチン'], ['S03', 5, 0, 'ホール']],
+    budget: 170000},
+  zakka: {label: '雑貨店', open: [10, 20], closed: [], roles: ['レジ', '品出し'],
+    color: {'レジ': '#2a6fb0', '品出し': '#2f8a5c'},
+    need: {'レジ': [[10, 20, 1], [12, 15, 2]], '品出し': [[10, 13, 1]]},
+    patterns: [['開店', '10:00', '16:00'], ['閉店', '14:00', '20:00'], ['通し', '10:00', '19:00'], ['昼', '12:00', '16:00']],
+    staff: [
+      ['A01', '山本', '社員', 1500, false, 0, 5, 9, ['レジ', '品出し'], []],
+      ['A02', '中村', 'パート', 1100, true, 1200000, 3, 6, ['レジ'], [6]],
+      ['A03', '小林', 'アルバイト', 1080, false, 0, 3, 6, ['レジ', '品出し'], [0]],
+      ['A04', '加藤', 'パート', 1120, false, 0, 4, 6, ['品出し', 'レジ'], [3]]],
+    week: [['A01', 0, 2, '品出し'], ['A02', 0, 3, 'レジ'], ['A01', 1, 2, 'レジ'], ['A04', 1, 0, '品出し'],
+      ['A02', 2, 1, 'レジ'], ['A03', 2, 0, '品出し'], ['A01', 3, 2, 'レジ'], ['A03', 3, 1, 'レジ'],
+      ['A01', 4, 2, 'レジ'], ['A04', 4, 0, '品出し'], ['A02', 5, 3, 'レジ'], ['A04', 5, 1, 'レジ']],
+    budget: 120000},
+  day: {label: 'デイサービス', open: [8, 18], closed: [6], roles: ['介護', '送迎', '看護'],
+    color: {'介護': '#2a6fb0', '送迎': '#7a5cb0', '看護': '#2f8a5c'},
+    need: {'介護': [[9, 16, 2]], '送迎': [[8, 10, 1], [16, 18, 1]], '看護': [[9, 16, 1]]},
+    patterns: [['日勤', '08:30', '17:30'], ['早出', '08:00', '14:00'], ['遅出', '12:00', '18:00'], ['送迎の朝', '08:00', '10:30']],
+    staff: [
+      ['D01', '木村', '社員', 1700, false, 0, 5, 9, ['介護', '送迎'], [6]],
+      ['D02', '林', '社員', 1900, false, 0, 5, 9, ['看護'], [6]],
+      ['D03', '清水', 'パート', 1200, true, 1200000, 3, 6, ['介護'], [5, 6]],
+      ['D04', '森', 'パート', 1150, false, 0, 4, 6, ['送迎', '介護'], [6]]],
+    week: [['D01', 0, 0, '介護'], ['D02', 0, 0, '看護'], ['D04', 0, 1, '送迎'], ['D01', 1, 0, '介護'], ['D02', 1, 0, '看護'],
+      ['D03', 1, 1, '介護'], ['D01', 2, 0, '介護'], ['D02', 2, 0, '看護'], ['D04', 2, 2, '送迎'],
+      ['D01', 3, 0, '介護'], ['D02', 3, 0, '看護'], ['D03', 3, 1, '介護'], ['D02', 4, 0, '看護'], ['D04', 4, 1, '送迎']],
+    budget: 200000}
+};
+
+// ---- 日付 ----
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const dateOf = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const shiftDate = (k, n) => { const d = dateOf(k); d.setDate(d.getDate() + n); return keyOf(d); };
+function mondayOf(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return keyOf(x); }
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const hm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+// 休憩：労働基準法 第34条（労働時間が6時間を超えたら45分以上、8時間を超えたら1時間以上）を、シフトの長さに直した物。
+// 8時間45分までなら45分休んで働くのは8時間以内。それを超えたら60分。
+const breakOf = span => span > 525 ? 60 : span > 360 ? 45 : 0;
+const yen = n => Math.round(n).toLocaleString('ja-JP') + '円';
+const hours = m => (m % 60 ? (m / 60).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') : String(m / 60)) + '時間';
+const short = t => t.replace(/^0/, '');
+
+// ---- 記録（この端末の中だけ）----
+const STORE = 'shift-sample-v1';
+let S = null;
+function fresh(biz) {
+  const t = TEMPLATES[biz];
+  const wk = mondayOf(new Date());
+  let n = 0;
+  return {
+    biz,
+    staff: t.staff.map(([id, name, type, wage, dependent, cap, maxDays, maxHours, roles, off]) =>
+      ({id, name, type, wage, dependent, cap, maxDays, maxHours, roles: roles.slice(), off: off.slice()})),
+    patterns: t.patterns.map(([name, start, end], i) => ({id: 'p' + i, name, start, end})),
+    weeks: {[wk]: t.week.map(([staff, day, p, role]) => {
+      const pt = t.patterns[p];
+      return {id: 'x' + (++n), staff, day, start: pt[1], end: pt[2], role};
+    })},
+    budget: {[wk]: t.budget},
+    seq: n
+  };
+}
+try { S = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { S = null; }
+if (!S || !TEMPLATES[S.biz]) S = fresh('cafe');
+function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+
+let week = mondayOf(new Date());
+const T = () => TEMPLATES[S.biz];
+const shifts = () => (S.weeks[week] = S.weeks[week] || []);
+const person = id => S.staff.find(p => p.id === id);
+const paid = s => { const span = toMin(s.end) - toMin(s.start); return Math.max(0, span - breakOf(span)); };
+const costOf = s => { const p = person(s.staff); return p ? paid(s) / 60 * p.wage : 0; };
+const weekCost = () => Math.round(shifts().reduce((a, s) => a + costOf(s), 0));
+
+// ---- 部品（字は textContent で入れる）----
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== '') e.textContent = text;
+  return e;
+}
+
+// ---- 描く ----
+function render() {
+  const t = T();
+  document.getElementById('weekText').textContent = (() => {
+    const a = dateOf(week), b = dateOf(shiftDate(week, 6));
+    return (a.getMonth() + 1) + '/' + a.getDate() + '（月）〜' + (b.getMonth() + 1) + '/' + b.getDate() + '（日）';
+  })();
+  const cost = weekCost();
+  document.getElementById('costWeek').textContent = yen(cost);
+  const budget = S.budget[week];
+  const bi = document.getElementById('budget');
+  if (document.activeElement !== bi) bi.value = budget ?? '';
+  const diff = document.getElementById('budgetDiff');
+  if (budget === undefined || budget === null || budget === '') { diff.textContent = '予算を入れると、差を出します'; diff.className = ''; }
+  else {
+    const d = budget - cost;
+    diff.textContent = d >= 0 ? '予算まで ' + yen(d) + '（予算内）' : '予算を ' + yen(-d).replace(/^/, '−') + ' 超えています';
+    diff.className = d >= 0 ? 'in' : 'over';
+  }
+  renderPalette();
+  const alerts = renderAlerts();
+  renderGrid(alerts);
+  renderCoverage();
+  renderPeople();
+}
+
+function renderPalette() {
+  const box = document.getElementById('palette');
+  box.textContent = '';
+  for (const p of S.patterns) {
+    const c = el('div', 'pattern');
+    c.dataset.pattern = p.id;
+    c.appendChild(el('b', '', p.name));
+    c.appendChild(document.createTextNode(p.start + '〜' + p.end));
+    c.addEventListener('pointerdown', e => startDrag(e, {kind: 'pattern', id: p.id}, c));
+    box.appendChild(c);
+  }
+}
+
+function renderGrid(alerts) {
+  const t = T();
+  const g = document.getElementById('grid');
+  g.textContent = '';
+  const thead = el('thead'), hr = el('tr');
+  hr.appendChild(el('th', 'who', '人'));
+  for (let d = 0; d < 7; d++) {
+    const dt = dateOf(shiftDate(week, d));
+    hr.appendChild(el('th', '', (dt.getMonth() + 1) + '/' + dt.getDate() + '（' + DAYS[d] + '）'));
+  }
+  thead.appendChild(hr);
+  g.appendChild(thead);
+  const tb = el('tbody');
+  for (const p of S.staff) {
+    const tr = el('tr');
+    const mine = shifts().filter(s => s.staff === p.id);
+    const th = el('th', 'who', p.name);
+    th.appendChild(el('small', '', p.type));
+    th.appendChild(el('small', '', '時給' + p.wage.toLocaleString('ja-JP') + '円'));
+    th.appendChild(el('small', '', '週' + new Set(mine.map(s => s.day)).size + '日・' + hours(mine.reduce((a, s) => a + paid(s), 0))));
+    th.appendChild(el('small', '', yen(mine.reduce((a, s) => a + costOf(s), 0))));
+    tr.appendChild(th);
+    for (let d = 0; d < 7; d++) {
+      const td = el('td', 'cell' + (p.off.includes(d) ? ' offwish' : '') + (t.closed.includes(d) ? ' closed' : ''));
+      td.dataset.staff = p.id;
+      td.dataset.day = d;
+      const s = mine.find(x => x.day === d);
+      if (s) {
+        const c = el('div', 'shift' + (alerts.ids.has(s.id) ? ' warn' : ''));
+        c.dataset.id = s.id;
+        c.style.background = t.color[s.role] || '#66707b';
+        c.appendChild(el('b', '', short(s.start) + '–' + short(s.end)));
+        c.appendChild(el('span', '', s.role || '役割なし'));
+        c.appendChild(el('span', '', hours(paid(s))));
+        c.addEventListener('pointerdown', e => startDrag(e, {kind: 'shift', id: s.id}, c));
+        td.appendChild(c);
+      }
+      tr.appendChild(td);
+    }
+    tb.appendChild(tr);
+  }
+  g.appendChild(tb);
+  const tf = el('tfoot'), fr = el('tr');
+  fr.appendChild(el('td', '', '日の人件費'));
+  for (let d = 0; d < 7; d++) fr.appendChild(el('td', '', yen(shifts().filter(s => s.day === d).reduce((a, s) => a + costOf(s), 0))));
+  tf.appendChild(fr);
+  g.appendChild(tf);
+}
+
+function renderAlerts() {
+  const list = [], ids = new Set();
+  const add = (text, s) => { list.push(text); if (s) ids.add(s.id); };
+  for (const p of S.staff) {
+    const mine = shifts().filter(s => s.staff === p.id);
+    const days = new Set(mine.map(s => s.day)).size;
+    if (p.maxDays && days > p.maxDays) { add(p.name + '：週' + days + '日入っています（上限は週' + p.maxDays + '日）'); mine.forEach(s => ids.add(s.id)); }
+    for (const s of mine) {
+      if (p.maxHours && paid(s) > p.maxHours * 60) add(p.name + '：' + DAYS[s.day] + '曜は' + hours(paid(s)) + '（上限は1日' + p.maxHours + '時間）', s);
+      if (p.off.includes(s.day)) add(p.name + '：' + DAYS[s.day] + '曜は休みの希望です', s);
+      if (!s.role || !p.roles.includes(s.role)) add(p.name + '：' + DAYS[s.day] + '曜の役割「' + (s.role || 'なし') + '」はできる役割に入っていません', s);
+      if (T().closed.includes(s.day)) add(p.name + '：' + DAYS[s.day] + '曜は休業日です', s);
+    }
+    if (p.dependent && p.cap > 0) {
+      const month = mine.reduce((a, s) => a + costOf(s), 0) * 52 / 12;
+      if (month > p.cap / 12) add(p.name + '：扶養の上限を超えそうです（この週のペースで月' + yen(month) + '・上限の12分の1は' + yen(p.cap / 12) + '）');
+    }
+  }
+  const ul = document.getElementById('alerts');
+  ul.textContent = '';
+  if (!list.length) ul.appendChild(el('li', 'none', 'いまは、知らせはありません'));
+  for (const text of list) ul.appendChild(el('li', '', text));
+  return {list, ids};
+}
+
+function needAt(role, h) {
+  let n = 0;
+  for (const [a, b, c] of T().need[role] || []) if (a <= h && h < b) n = c;
+  return n;
+}
+function renderCoverage() {
+  const t = T();
+  const box = document.getElementById('coverage');
+  box.textContent = '';
+  for (const role of t.roles) {
+    const wrap = el('div');
+    wrap.appendChild(el('b', '', role));
+    const tbl = el('table');
+    const hr = el('tr');
+    hr.appendChild(el('th', '', ''));
+    for (let h = t.open[0]; h < t.open[1]; h++) hr.appendChild(el('th', '', String(h)));
+    const th = el('thead'); th.appendChild(hr); tbl.appendChild(th);
+    for (let d = 0; d < 7; d++) {
+      const tr = el('tr');
+      tr.appendChild(el('th', '', DAYS[d]));
+      for (let h = t.open[0]; h < t.open[1]; h++) {
+        const need = needAt(role, h);
+        const have = shifts().filter(s => s.day === d && s.role === role &&
+          Math.min(toMin(s.end), (h + 1) * 60) - Math.max(toMin(s.start), h * 60) >= 30).length;
+        let cls = 'ok';
+        if (t.closed.includes(d)) cls = 'closed';
+        else if (have < need) cls = 'short';
+        else if (have > need) cls = 'over';
+        tr.appendChild(el('td', cls, cls === 'closed' ? '' : String(have)));
+      }
+      tbl.appendChild(tr);
+    }
+    wrap.appendChild(tbl);
+    box.appendChild(wrap);
+  }
+}
+
+function renderPeople() {
+  const box = document.getElementById('people');
+  if (box.contains(document.activeElement)) return;   // 打っている最中は描き直さない
+  box.textContent = '';
+  const t = T();
+  for (const p of S.staff) {
+    const card = el('div', 'person');
+    card.dataset.staffId = p.id;
+    const f = (label, input) => { const r = el('label', 'f'); r.appendChild(el('span', '', label)); r.appendChild(input); card.appendChild(r); return input; };
+    const field = (name, type, value, extra) => {
+      const i = el(type === 'select' ? 'select' : 'input');
+      if (type !== 'select') i.type = type;
+      i.dataset.field = name;
+      Object.assign(i, extra || {});
+      if (type === 'checkbox') i.checked = !!value; else i.value = value;
+      i.addEventListener('change', () => setField(p.id, name, i));
+      return i;
+    };
+    f('社員番号 ' + p.id + '　名前', field('name', 'text', p.name, {maxLength: 12}));
+    const type = field('type', 'select', '');
+    for (const v of ['社員', 'パート', 'アルバイト']) { const o = el('option', '', v); o.value = v; type.appendChild(o); }
+    type.value = p.type;
+    f('勤務形態', type);
+    f('時給（円）', field('wage', 'number', p.wage, {min: 0, step: 10}));
+    const dep = el('label', 'f');
+    dep.appendChild(field('dependent', 'checkbox', p.dependent));
+    dep.appendChild(el('span', '', '扶養の内で働く　年収の上限（円）'));
+    dep.appendChild(field('cap', 'number', p.cap, {min: 0, step: 10000}));
+    card.appendChild(dep);
+    f('週の上限（日）', field('maxDays', 'number', p.maxDays, {min: 0, max: 7}));
+    f('1日の上限（時間）', field('maxHours', 'number', p.maxHours, {min: 0, max: 24}));
+    const roles = el('div', 'f');
+    roles.appendChild(el('span', '', 'できる役割'));
+    for (const r of t.roles) {
+      const l = el('label', 'chk');
+      const c = el('input'); c.type = 'checkbox'; c.checked = p.roles.includes(r);
+      c.addEventListener('change', () => { p.roles = c.checked ? [...new Set([...p.roles, r])] : p.roles.filter(x => x !== r); save(); render(); });
+      l.append(c, document.createTextNode(r));
+      roles.appendChild(l);
+    }
+    card.appendChild(roles);
+    const off = el('div', 'f');
+    off.appendChild(el('span', '', '休みの希望'));
+    for (let d = 0; d < 7; d++) {
+      const l = el('label', 'chk');
+      const c = el('input'); c.type = 'checkbox'; c.checked = p.off.includes(d);
+      c.addEventListener('change', () => { p.off = c.checked ? [...new Set([...p.off, d])].sort() : p.off.filter(x => x !== d); save(); render(); });
+      l.append(c, document.createTextNode(DAYS[d]));
+      off.appendChild(l);
+    }
+    card.appendChild(off);
+    const del = el('button', '', 'この人を消す');
+    del.type = 'button';
+    del.onclick = () => {
+      if (!confirm(p.name + 'さんと、その人のシフトを消しますか？')) return;
+      S.staff = S.staff.filter(x => x.id !== p.id);
+      for (const k of Object.keys(S.weeks)) S.weeks[k] = S.weeks[k].filter(s => s.staff !== p.id);
+      save(); render();
+    };
+    card.appendChild(del);
+    box.appendChild(card);
+  }
+}
+function setField(id, name, input) {
+  const p = person(id);
+  if (!p) return;
+  if (input.type === 'checkbox') p[name] = input.checked;
+  else if (input.type === 'number') p[name] = Math.max(0, Number(input.value) || 0);
+  else p[name] = input.value.trim() || p[name];
+  save();
+  input.blur();
+  render();
+}
+
+// ---- ドラッグ（マウスと指の両方。pointer で作る）----
+let drag = null;
+function startDrag(e, payload, src) {
+  if (e.button !== undefined && e.button !== 0) return;
+  e.preventDefault();
+  drag = {payload, src, x0: e.clientX, y0: e.clientY, ghost: null, over: null, id: e.pointerId};
+  try { src.setPointerCapture(e.pointerId); } catch (err) {}
+  src.addEventListener('pointermove', moveDrag);
+  src.addEventListener('pointerup', endDrag);
+  src.addEventListener('pointercancel', cancelDrag);
+}
+function moveDrag(e) {
+  if (!drag) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+    drag.ghost = drag.src.cloneNode(true);
+    drag.ghost.classList.add('ghost');
+    drag.ghost.style.width = drag.src.offsetWidth + 'px';
+    document.body.appendChild(drag.ghost);
+  }
+  drag.ghost.style.left = e.clientX + 'px';
+  drag.ghost.style.top = e.clientY + 'px';
+  const c = cellAt(e.clientX, e.clientY);
+  if (c !== drag.over) {
+    if (drag.over) drag.over.classList.remove('over');
+    drag.over = c;
+    if (c) c.classList.add('over');
+  }
+}
+function cellAt(x, y) {
+  const t = document.elementFromPoint(x, y);
+  return t ? t.closest('.cell') : null;
+}
+function finish() {
+  if (!drag) return;
+  const {src} = drag;
+  src.removeEventListener('pointermove', moveDrag);
+  src.removeEventListener('pointerup', endDrag);
+  src.removeEventListener('pointercancel', cancelDrag);
+  if (drag.ghost) drag.ghost.remove();
+  if (drag.over) drag.over.classList.remove('over');
+}
+function endDrag(e) {
+  if (!drag) return;
+  const d = drag;
+  const c = d.ghost ? cellAt(e.clientX, e.clientY) : null;
+  finish();
+  drag = null;
+  if (c) drop(d.payload, c.dataset.staff, Number(c.dataset.day));
+  else if (!d.ghost && d.payload.kind === 'shift') openEditor(d.payload.id);
+}
+function cancelDrag() { finish(); drag = null; }
+
+function drop(payload, staff, day) {
+  const p = person(staff);
+  if (!p) return;
+  const there = shifts().find(s => s.staff === staff && s.day === day);
+  if (payload.kind === 'pattern') {
+    const pt = S.patterns.find(x => x.id === payload.id);
+    if (there) { there.start = pt.start; there.end = pt.end; }
+    else shifts().push({id: 'x' + (++S.seq), staff, day, start: pt.start, end: pt.end, role: p.roles[0] || ''});
+  } else {
+    const s = shifts().find(x => x.id === payload.id);
+    if (!s || there === s) return;
+    if (there) return;   // 埋まっているマスへは動かさない
+    s.staff = staff;
+    s.day = day;
+    if (!p.roles.includes(s.role)) s.role = p.roles[0] || '';
+  }
+  save();
+  render();
+}
+
+// ---- 直す窓 ----
+let editing = null;
+function openEditor(id) {
+  const s = shifts().find(x => x.id === id);
+  if (!s) return;
+  editing = id;
+  const p = person(s.staff);
+  document.getElementById('edTitle').textContent = (p ? p.name : '') + '・' + DAYS[s.day] + '曜のシフト';
+  document.getElementById('edStart').value = s.start;
+  document.getElementById('edEnd').value = s.end;
+  const sel = document.getElementById('edRole');
+  sel.textContent = '';
+  for (const r of T().roles) { const o = el('option', '', r); o.value = r; sel.appendChild(o); }
+  sel.value = s.role;
+  document.getElementById('editor').hidden = false;
+}
+function closeEditor() { editing = null; document.getElementById('editor').hidden = true; }
+document.getElementById('edClose').onclick = closeEditor;
+document.getElementById('edSave').onclick = () => {
+  const s = shifts().find(x => x.id === editing);
+  const a = document.getElementById('edStart').value, b = document.getElementById('edEnd').value;
+  if (s && a && b && toMin(b) > toMin(a)) { s.start = a; s.end = b; s.role = document.getElementById('edRole').value; save(); render(); }
+  closeEditor();
+};
+document.getElementById('edDelete').onclick = () => {
+  S.weeks[week] = shifts().filter(x => x.id !== editing);
+  save(); render(); closeEditor();
+};
+
+// ---- CSV（勤怠へ）----
+const HEADER = '社員番号,名前,日付,開始,終了,休憩（分）,役割';
+const csvCell = v => /[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+function exportCSV() {
+  const rows = shifts().slice().sort((a, b) => a.day - b.day || a.staff.localeCompare(b.staff) || toMin(a.start) - toMin(b.start))
+    .map(s => { const span = toMin(s.end) - toMin(s.start);
+      return [s.staff, (person(s.staff) || {}).name || '', shiftDate(week, s.day), s.start, s.end, breakOf(span), s.role].map(csvCell).join(','); });
+  return '﻿' + HEADER + '\r\n' + rows.join('\r\n') + '\r\n';
+}
+document.getElementById('exportBtn').onclick = () => {
+  const a = el('a');
+  a.href = URL.createObjectURL(new Blob([exportCSV()], {type: 'text/csv'}));
+  a.download = 'シフト_' + week + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
+function parseCSV(text) {
+  const out = [];
+  for (const line of text.replace(/^﻿/, '').split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const cells = [];
+    let cur = '', q = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { cells.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    cells.push(cur);
+    out.push(cells.map(c => c.trim()));
+  }
+  return out;
+}
+function importActual(text) {
+  const rows = parseCSV(text).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r[2] || '') && /^\d{1,2}:\d{2}$/.test(r[3] || '') && /^\d{1,2}:\d{2}$/.test(r[4] || ''));
+  const actual = {};
+  for (const [id, name, date, start, end, br] of rows) {
+    const span = toMin(end) - toMin(start);
+    const b = /^\d+$/.test(br || '') ? Number(br) : breakOf(span);
+    const a = actual[id] = actual[id] || {name, min: 0};
+    a.min += Math.max(0, span - b);
+  }
+  const tbl = document.getElementById('compare');
+  tbl.textContent = '';
+  const hr = el('tr');
+  for (const h of ['名前', '予定', '実績', '差', '人件費の差']) hr.appendChild(el('th', '', h));
+  tbl.appendChild(hr);
+  const ids = [...new Set([...S.staff.map(p => p.id), ...Object.keys(actual)])];
+  for (const id of ids) {
+    const p = person(id);
+    const plan = shifts().filter(s => s.staff === id).reduce((a, s) => a + paid(s), 0);
+    const act = actual[id] ? actual[id].min : 0;
+    if (!plan && !act) continue;
+    const diff = act - plan;
+    const wage = p ? p.wage : 0;
+    const tr = el('tr');
+    tr.appendChild(el('td', '', p ? p.name : (actual[id] ? actual[id].name : id)));
+    tr.appendChild(el('td', '', hours(plan)));
+    tr.appendChild(el('td', '', hours(act)));
+    tr.appendChild(el('td', diff > 0 ? 'plus' : '', (diff > 0 ? '+' : diff < 0 ? '−' : '±') + (Math.abs(diff) / 60).toFixed(1) + '時間'));
+    tr.appendChild(el('td', diff > 0 ? 'plus' : '', (diff > 0 ? '+' : diff < 0 ? '−' : '±') + yen(Math.abs(diff) / 60 * wage)));
+    tbl.appendChild(tr);
+  }
+}
+document.getElementById('importFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => importActual(String(r.result));
+  r.readAsText(f, 'utf-8');
+});
+
+// ---- 週・業態・予算 ----
+function go(k) { week = k; render(); }
+document.getElementById('prevWeek').onclick = () => go(shiftDate(week, -7));
+document.getElementById('nextWeek').onclick = () => go(shiftDate(week, 7));
+document.getElementById('thisWeek').onclick = () => go(mondayOf(new Date()));
+document.getElementById('copyWeek').onclick = () => {
+  const prev = S.weeks[shiftDate(week, -7)] || [];
+  if (!prev.length) { alert('前の週にシフトがありません'); return; }
+  if (shifts().length && !confirm('この週のシフトを、前の週の写しに置きかえますか？')) return;
+  S.weeks[week] = prev.map(s => Object.assign({}, s, {id: 'x' + (++S.seq)}));
+  if (S.budget[shiftDate(week, -7)] !== undefined && S.budget[week] === undefined) S.budget[week] = S.budget[shiftDate(week, -7)];
+  save(); render();
+};
+const bizSel = document.getElementById('biz');
+for (const [k, t] of Object.entries(TEMPLATES)) { const o = el('option', '', t.label); o.value = k; bizSel.appendChild(o); }
+bizSel.value = S.biz;
+bizSel.onchange = () => {
+  if (!confirm(TEMPLATES[bizSel.value].label + 'の見本に切りかえます。いまの表と人の設定は消えます。よろしいですか？')) { bizSel.value = S.biz; return; }
+  S = fresh(bizSel.value);
+  week = mondayOf(new Date());
+  save(); render();
+};
+document.getElementById('budget').addEventListener('input', e => {
+  const v = e.target.value;
+  if (v === '') delete S.budget[week]; else S.budget[week] = Math.max(0, Number(v) || 0);
+  save(); render();
+});
+document.getElementById('addPerson').onclick = () => {
+  const n = S.staff.length + 1;
+  let id;
+  do { id = 'N' + pad(++S.seq); } while (person(id));
+  S.staff.push({id, name: '新しい人' + n, type: 'アルバイト', wage: 1100, dependent: false, cap: 0, maxDays: 3, maxHours: 6, roles: [T().roles[0]], off: []});
+  save(); render();
+};
+
+// ---- 判定と書き出しのための口 ----
+window.SHIFT = {
+  state: () => JSON.parse(JSON.stringify({biz: S.biz, staff: S.staff, patterns: S.patterns, shifts: shifts(), week})),
+  exportCSV,
+  importActual,
+  cost: weekCost,
+  clearDay: d => { S.weeks[week] = shifts().filter(s => s.day !== d); save(); render(); }
+};
+
+render();
+</script>
+</body>
+</html>
