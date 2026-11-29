@@ -106,56 +106,126 @@ table.grid{border-collapse:separate;border-spacing:0;min-width:760px;width:100%}
 #editor .bar input,#editor .bar select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 6px}
 footer{margin-top:20px;color:var(--sub);font-size:12px;line-height:1.7}
 footer a{color:var(--accent)}
-</style>
+/* 画面の切りかえ（管理者／スタッフ） */
+.viewsw{display:flex;gap:8px;margin:0 0 10px}
+.viewsw button{flex:1;max-width:220px;font-weight:700}
+.viewsw button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+body.staff .mgr{display:none !important}
+body:not(.staff) .staff-only{display:none !important}
+/* スタッフの画面 */
+.mytotal{font-size:14px;color:var(--sub)}
+.myday{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+.myday.off{padding:6px 12px;color:var(--sub);background:#f7f9fb;font-size:14px}
+.myday .d{font-weight:700;font-size:15px}
+.myday .mytime{font-size:26px;font-weight:800;letter-spacing:.02em;margin:2px 0}
+.myday .role{display:inline-block;color:#fff;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:700;vertical-align:middle;margin-left:6px}
+.myday .todo{margin:6px 0 0;padding:0;list-style:none}
+.myday .todo li{display:flex;gap:10px;padding:5px 0;border-top:1px dashed var(--line);font-size:15px}
+.myday .todo li b{flex:none;min-width:3.4em;font-variant-numeric:tabular-nums;color:var(--accent)}
+.myday .with{margin-top:6px;font-size:13px;color:var(--sub)}
+/* 時間帯の表（日ごと） */
+.daytabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.daytabs button{min-width:52px;font-size:14px}
+.daytabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tlwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#timeline{--col:72px;position:relative;font-size:12.5px}
+.tl-name small,.myday .todo li span,.myday .with{word-break:keep-all;overflow-wrap:anywhere}
+.tl-row{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.tl-name{flex:none;width:112px;padding:6px 6px;position:sticky;left:0;z-index:2;background:#fff;font-size:13px;line-height:1.3}
+.tl-name small{display:block;color:var(--sub);font-size:11px}
+.tl-track{position:relative;flex:none;height:46px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(var(--col) - 1px),var(--line) calc(var(--col) - 1px),var(--line) var(--col))}
+.tl-track.offwish{background-color:#f5f5f5}
+.tl-head .tl-track{height:auto;background:none;display:flex}
+.tl-hour{flex:none;width:var(--col);text-align:left;padding:4px 0 4px 3px;color:var(--sub);font-size:11.5px;border-left:1px solid var(--line)}
+.tl-bar{position:absolute;top:6px;height:34px;border-radius:8px;color:#fff;padding:2px 14px 2px 6px;font-size:12px;line-height:1.3;overflow:hidden;white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.tl-bar b{display:block}
+.tl-bar .grip{position:absolute;right:0;top:0;bottom:0;width:12px;cursor:ew-resize;background:rgba(255,255,255,.25);touch-action:none}
+.tl-bar.warn{box-shadow:0 0 0 2px var(--warn)}
+.tl-count .tl-name{font-weight:700;font-size:12px}
+.tl-count .tl-track{height:auto;display:flex;background:none}
+.hc{flex:none;width:var(--col);text-align:center;padding:5px 0;font-weight:700;border-left:1px solid #fff;background:#cfe8da}
+.hc small{font-weight:400;font-size:10.5px;color:#46505a}
+.hc.short{background:var(--short);color:#fff}
+.hc.short small{color:#fff}
+.hc.over{background:var(--over)}
+.hc.none{background:#eceff2;color:#9aa3ad}
+.tl-total .hc{background:#eef2f6}
+@media (max-width:640px){
+  #timeline{--col:44px}
+  .tl-name{width:84px;font-size:12px}
+  .myday .mytime{font-size:22px}
+}</style>
 </head>
 <body>
 <main>
   <h1>シフト表<small>見本</small></h1>
-  <p class="band"><b>これは見本です。</b>店も人も架空です。下の「シフトの型」を、表のマスへドラッグして置いてみてください（スマホは指で）。置いたシフトは、ドラッグで別の日や人へ動かせます。押すと時刻や役割を直せます。記録はこの端末の中だけに残ります。</p>
+  <div class="viewsw" role="group" aria-label="画面の切りかえ">
+    <button type="button" id="viewManager">管理者の画面</button>
+    <button type="button" id="viewStaff">スタッフの画面</button>
+  </div>
+  <p class="band mgr"><b>これは見本です。</b>店も人も架空です。上の「時間帯の表」で、その日に誰が何時にいて、時間ごとに何人いるかが見えます。帯はドラッグで時刻を動かせます。下の「週の表」へは、シフトの型をドラッグして置けます（スマホは指で）。記録はこの端末の中だけに残ります。</p>
+  <p class="band staff-only"><b>これは見本です。</b>スタッフが見る画面です。自分がいつ働くか、その時間に何をするかだけが出ます。お金のことや細かい設定は、管理者の画面にだけあります。本番では、スタッフは自分の画面だけを開けるようにします。</p>
 
   <section class="card">
-    <div class="bar">
+    <div class="bar mgr">
       <label for="biz">業態</label>
       <select id="biz"></select>
-      <button type="button" id="thisWeek">今週へ</button>
       <button type="button" id="copyWeek">前の週を写す</button>
     </div>
     <div class="bar weeknav">
       <button type="button" id="prevWeek" aria-label="前の週">‹</button>
       <span class="week" id="weekText"></span>
       <button type="button" id="nextWeek" aria-label="次の週">›</button>
+      <button type="button" id="thisWeek">今週へ</button>
     </div>
-    <div class="sums">
+    <div class="sums mgr">
       <span>週の人件費 <span class="big" id="costWeek"></span></span>
       <span><label for="budget">週の予算（円）</label> <input type="number" id="budget" min="0" step="1000" inputmode="numeric"></span>
       <span id="budgetDiff"></span>
     </div>
   </section>
 
-  <section class="card">
-    <h2>シフトの型（ドラッグして表へ）</h2>
+  <section class="card staff-only" id="staffView">
+    <div class="bar">
+      <label for="me">あなたは</label>
+      <select id="me"></select>
+      <span id="myTotal" class="mytotal"></span>
+    </div>
+    <div id="myWeek"></div>
+    <p class="legend">シフトを変えたい時・休みたい時は、早めに管理者に伝えてください。</p>
+  </section>
+
+  <section class="card mgr">
+    <h2>時間帯の表（日ごと）</h2>
+    <div class="daytabs" id="dayTabs"></div>
+    <div class="tlwrap"><div id="timeline"></div></div>
+    <p class="legend">帯＝その人のシフト（ドラッグで時刻を動かす・右の端を引いて長さを変える・押すと直す）。下の段＝役割ごとの「その時間にいる人数／要る人数」。赤＝足りない。</p>
+  </section>
+
+  <section class="card mgr">
+    <h2>週の表（シフトの型をドラッグして置く）</h2>
     <div class="palette" id="palette"></div>
     <div class="gridwrap"><table class="grid" id="grid"></table></div>
   </section>
 
-  <section class="card">
+  <section class="card mgr">
     <h2>知らせ</h2>
     <ul id="alerts"></ul>
   </section>
 
-  <section class="card">
-    <h2>時間帯の人数（役割ごと）</h2>
+  <section class="card mgr">
+    <h2>曜日ごとの人数（役割ごと）</h2>
     <div class="cov" id="coverage"></div>
     <p class="legend">数字＝その時間にいる人数。赤＝要る人数に足りない／緑＝足りている／青＝多い。赤い所に型を置いていくと、埋まっていきます。要る人数は業態のひな形です。</p>
   </section>
 
-  <section class="card">
+  <section class="card mgr">
     <h2>人の設定（時給・勤務形態・役割）</h2>
     <div class="people" id="people"></div>
     <p><button type="button" id="addPerson">人を足す</button></p>
   </section>
 
-  <section class="card">
+  <section class="card mgr">
     <h2>勤怠とつなぐ（CSV）</h2>
     <p>この週のシフトを CSV で書き出して、勤怠の仕組みに読みこめます。打刻の実績（同じ列の CSV）を読みこむと、予定との差を人ごとに出します。</p>
     <div class="bar">
@@ -207,6 +277,8 @@ const TEMPLATES = {
       ['S01', 3, 3, 'キッチン'], ['S04', 3, 0, 'キッチン'], ['S03', 3, 2, 'ホール'],
       ['S01', 4, 3, 'キッチン'], ['S02', 4, 0, 'ホール'], ['S04', 4, 1, 'キッチン'], ['S05', 4, 2, 'ホール'],
       ['S01', 5, 3, 'キッチン'], ['S03', 5, 0, 'ホール']],
+    tasks: {'ホール': [['08:00', '開店準備（テーブルを拭く・メニューを並べる）'], ['11:30', 'ランチの前に、カトラリーとおしぼりを補充'], ['12:00', 'ランチのピーク：案内と片付け（2人で）'], ['15:00', 'テラス席とトイレの掃除'], ['19:30', '閉店の片付け・レジ締め']],
+      'キッチン': [['09:00', '仕込み（サラダ・スープ）'], ['11:00', 'ランチの準備'], ['14:00', '洗い物と在庫の確認'], ['18:00', '明日の仕込みのメモ'], ['19:45', '火の元と冷蔵庫の確認']]},
     budget: 170000},
   zakka: {label: '雑貨店', open: [10, 20], closed: [], roles: ['レジ', '品出し'],
     color: {'レジ': '#2a6fb0', '品出し': '#2f8a5c'},
@@ -220,6 +292,8 @@ const TEMPLATES = {
     week: [['A01', 0, 2, '品出し'], ['A02', 0, 3, 'レジ'], ['A01', 1, 2, 'レジ'], ['A04', 1, 0, '品出し'],
       ['A02', 2, 1, 'レジ'], ['A03', 2, 0, '品出し'], ['A01', 3, 2, 'レジ'], ['A03', 3, 1, 'レジ'],
       ['A01', 4, 2, 'レジ'], ['A04', 4, 0, '品出し'], ['A02', 5, 3, 'レジ'], ['A04', 5, 1, 'レジ']],
+    tasks: {'レジ': [['10:00', 'レジを開ける（つり銭の確認）'], ['12:00', '昼のピーク：レジ2台で'], ['17:00', 'ラッピングの資材を補充'], ['19:30', 'レジ締め']],
+      '品出し': [['10:00', '入荷の検品'], ['11:00', '棚の補充と値札'], ['13:00', '売り場の手直し'], ['15:00', '在庫の数を確認']]},
     budget: 120000},
   day: {label: 'デイサービス', open: [8, 18], closed: [6], roles: ['介護', '送迎', '看護'],
     color: {'介護': '#2a6fb0', '送迎': '#7a5cb0', '看護': '#2f8a5c'},
@@ -233,6 +307,9 @@ const TEMPLATES = {
     week: [['D01', 0, 0, '介護'], ['D02', 0, 0, '看護'], ['D04', 0, 1, '送迎'], ['D01', 1, 0, '介護'], ['D02', 1, 0, '看護'],
       ['D03', 1, 1, '介護'], ['D01', 2, 0, '介護'], ['D02', 2, 0, '看護'], ['D04', 2, 2, '送迎'],
       ['D01', 3, 0, '介護'], ['D02', 3, 0, '看護'], ['D03', 3, 1, '介護'], ['D02', 4, 0, '看護'], ['D04', 4, 1, '送迎']],
+    tasks: {'介護': [['09:00', '朝の健康チェック'], ['10:00', '体操・レクリエーション'], ['12:00', '昼食の介助'], ['14:00', '入浴の介助'], ['16:00', '帰りの準備']],
+      '送迎': [['08:00', '迎えの送迎（ルート表を確認）'], ['16:00', '帰りの送迎'], ['17:30', '車の点検と給油の記録']],
+      '看護': [['09:00', 'バイタルの確認'], ['12:30', '服薬の確認'], ['15:00', '記録の記入']]},
     budget: 200000}
 };
 
@@ -282,6 +359,15 @@ const person = id => S.staff.find(p => p.id === id);
 const paid = s => { const span = toMin(s.end) - toMin(s.start); return Math.max(0, span - breakOf(span)); };
 const costOf = s => { const p = person(s.staff); return p ? paid(s) / 60 * p.wage : 0; };
 const weekCost = () => Math.round(shifts().reduce((a, s) => a + costOf(s), 0));
+// その時間（h時〜h+1時）に30分以上いるか
+const covers = (s, h) => Math.min(toMin(s.end), (h + 1) * 60) - Math.max(toMin(s.start), h * 60) >= 30;
+
+// ---- 画面（管理者／スタッフ）と、時間帯の表の曜日 ----
+// スタッフの画面は、時給・お金・設定を出さない。本番ではスタッフは自分の画面だけを開ける形にする（見本なので切りかえで見られる）
+const params = new URLSearchParams(location.search);
+let mode = params.get('view') === 'staff' ? 'staff' : 'manager';
+let me = params.get('me') || '';
+let tlDay = (new Date().getDay() + 6) % 7;
 
 // ---- 部品（字は textContent で入れる）----
 function el(tag, cls, text) {
@@ -296,7 +382,7 @@ function render() {
   const t = T();
   document.getElementById('weekText').textContent = (() => {
     const a = dateOf(week), b = dateOf(shiftDate(week, 6));
-    return (a.getMonth() + 1) + '/' + a.getDate() + '（月）〜' + (b.getMonth() + 1) + '/' + b.getDate() + '（日）';
+    return (a.getMonth() + 1) + '/' + a.getDate() + '〜' + (b.getMonth() + 1) + '/' + b.getDate();
   })();
   const cost = weekCost();
   document.getElementById('costWeek').textContent = yen(cost);
@@ -310,11 +396,203 @@ function render() {
     diff.textContent = d >= 0 ? '予算まで ' + yen(d) + '（予算内）' : '予算を ' + yen(-d).replace(/^/, '−') + ' 超えています';
     diff.className = d >= 0 ? 'in' : 'over';
   }
+  document.body.classList.toggle('staff', mode === 'staff');
+  document.getElementById('viewManager').setAttribute('aria-pressed', String(mode === 'manager'));
+  document.getElementById('viewStaff').setAttribute('aria-pressed', String(mode === 'staff'));
   renderPalette();
   const alerts = renderAlerts();
+  renderTimeline(alerts);
   renderGrid(alerts);
   renderCoverage();
   renderPeople();
+  renderStaff();
+}
+
+// ---- 時間帯の表（日ごと）：人ごとの帯と、その真下に「その時間にいる人数／要る人数」----
+function renderTimeline(alerts) {
+  const t = T();
+  const tabs = document.getElementById('dayTabs');
+  tabs.textContent = '';
+  for (let d = 0; d < 7; d++) {
+    const dt = dateOf(shiftDate(week, d));
+    const b = el('button', '', DAYS[d] + ' ' + (dt.getMonth() + 1) + '/' + dt.getDate());
+    b.type = 'button';
+    b.dataset.day = d;
+    b.setAttribute('aria-pressed', String(d === tlDay));
+    b.onclick = () => { tlDay = d; render(); };
+    tabs.appendChild(b);
+  }
+  const box = document.getElementById('timeline');
+  box.textContent = '';
+  const [o0, o1] = t.open;
+  const col = parseFloat(getComputedStyle(box).getPropertyValue('--col')) || 56;
+  const width = (o1 - o0) * col + 'px';
+  const track = cls => { const tr = el('div', 'tl-track' + (cls ? ' ' + cls : '')); tr.style.width = width; return tr; };
+  const head = el('div', 'tl-row tl-head');
+  head.appendChild(el('div', 'tl-name', DAYS[tlDay] + '曜'));
+  const ht = track();
+  for (let h = o0; h < o1; h++) ht.appendChild(el('div', 'tl-hour', h + '時'));
+  head.appendChild(ht);
+  box.appendChild(head);
+  const day = shifts().filter(s => s.day === tlDay);
+  const closed = t.closed.includes(tlDay);
+  for (const p of S.staff) {
+    const row = el('div', 'tl-row');
+    const nm = el('div', 'tl-name', p.name);
+    nm.appendChild(el('small', '', p.roles.join('・') || '役割なし'));
+    row.appendChild(nm);
+    const tr = track(p.off.includes(tlDay) ? 'offwish' : '');
+    tr.dataset.staff = p.id;
+    for (const s of day.filter(x => x.staff === p.id)) {
+      const bar = el('div', 'tl-bar' + (alerts.ids.has(s.id) ? ' warn' : ''));
+      bar.dataset.id = s.id;
+      const a = Math.max(toMin(s.start), o0 * 60), z = Math.min(toMin(s.end), o1 * 60);
+      bar.style.left = (a - o0 * 60) / 60 * col + 'px';
+      bar.style.width = Math.max(col / 2, (z - a) / 60 * col) + 'px';
+      bar.style.background = t.color[s.role] || '#66707b';
+      bar.appendChild(el('b', '', short(s.start) + '–' + short(s.end)));
+      bar.appendChild(el('span', '', s.role || '役割なし'));
+      const grip = el('span', 'grip');
+      bar.appendChild(grip);
+      bar.addEventListener('pointerdown', e => startBar(e, s.id, e.target === grip ? 'resize' : 'move', col, bar));
+      tr.appendChild(bar);
+    }
+    row.appendChild(tr);
+    box.appendChild(row);
+  }
+  for (const role of t.roles) {
+    const row = el('div', 'tl-row tl-count');
+    const lab = el('div', 'tl-name', role);
+    lab.appendChild(el('small', '', 'の人数'));
+    row.appendChild(lab);
+    const tr = track();
+    for (let h = o0; h < o1; h++) {
+      const need = closed ? 0 : needAt(role, h);
+      const have = day.filter(s => s.role === role && covers(s, h)).length;
+      const cls = have < need ? 'short' : have > need ? 'over' : need === 0 ? 'none' : '';
+      const c = el('div', 'hc' + (cls ? ' ' + cls : ''));
+      c.dataset.role = role;
+      c.dataset.hour = h;
+      c.title = h + '時：' + have + '人（要る人数 ' + need + '人）';
+      c.appendChild(document.createTextNode(String(have)));
+      c.appendChild(el('small', '', '/' + need));
+      tr.appendChild(c);
+    }
+    row.appendChild(tr);
+    box.appendChild(row);
+  }
+  const total = el('div', 'tl-row tl-count tl-total');
+  total.appendChild(el('div', 'tl-name', '合計の人数'));
+  const tt = track();
+  for (let h = o0; h < o1; h++) tt.appendChild(el('div', 'hc', String(day.filter(s => covers(s, h)).length)));
+  total.appendChild(tt);
+  box.appendChild(total);
+}
+
+// 帯のドラッグ：本体＝時刻を動かす（30分きざみ・別の人の段へ落とせば人も替わる）、右の端＝長さを変える。動かさずに離せば、直す窓
+let bdrag = null;
+function startBar(e, id, kind, col, bar) {
+  if (e.button !== undefined && e.button !== 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const s = shifts().find(x => x.id === id);
+  if (!s) return;
+  bdrag = {id, kind, col, bar, x0: e.clientX, y0: e.clientY, s0: toMin(s.start), e0: toMin(s.end), a: toMin(s.start), z: toMin(s.end), moved: false};
+  try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+  bar.addEventListener('pointermove', moveBar);
+  bar.addEventListener('pointerup', endBar);
+  bar.addEventListener('pointercancel', cancelBar);
+}
+function moveBar(e) {
+  if (!bdrag) return;
+  const dx = e.clientX - bdrag.x0;
+  if (!bdrag.moved && Math.hypot(dx, e.clientY - bdrag.y0) < 6) return;
+  bdrag.moved = true;
+  const step = Math.round(dx / bdrag.col * 2) * 30;
+  const [o0] = T().open;
+  if (bdrag.kind === 'move') {
+    const len = bdrag.e0 - bdrag.s0;
+    bdrag.a = Math.min(Math.max(bdrag.s0 + step, 0), 1440 - len);
+    bdrag.z = bdrag.a + len;
+  } else {
+    bdrag.a = bdrag.s0;
+    bdrag.z = Math.min(Math.max(bdrag.e0 + step, bdrag.s0 + 60), 1440);
+  }
+  bdrag.bar.style.left = (Math.max(bdrag.a, o0 * 60) - o0 * 60) / 60 * bdrag.col + 'px';
+  bdrag.bar.style.width = Math.max(bdrag.col / 2, (bdrag.z - Math.max(bdrag.a, o0 * 60)) / 60 * bdrag.col) + 'px';
+  bdrag.bar.querySelector('b').textContent = short(hm(bdrag.a)) + '–' + short(hm(bdrag.z));
+}
+function stopBar() {
+  if (!bdrag) return;
+  const b = bdrag.bar;
+  b.removeEventListener('pointermove', moveBar);
+  b.removeEventListener('pointerup', endBar);
+  b.removeEventListener('pointercancel', cancelBar);
+}
+function endBar(e) {
+  if (!bdrag) return;
+  const d = bdrag;
+  stopBar();
+  bdrag = null;
+  const s = shifts().find(x => x.id === d.id);
+  if (!s) return;
+  if (!d.moved) { openEditor(d.id); return; }
+  s.start = hm(d.a);
+  s.end = hm(d.z);
+  if (d.kind === 'move') {
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const tr = hit ? hit.closest('.tl-track[data-staff]') : null;
+    const to = tr ? tr.dataset.staff : s.staff;
+    if (to !== s.staff && !shifts().some(x => x.staff === to && x.day === s.day)) {
+      s.staff = to;
+      const p = person(to);
+      if (p && !p.roles.includes(s.role)) s.role = p.roles[0] || '';
+    }
+  }
+  save();
+  render();
+}
+function cancelBar() { stopBar(); bdrag = null; render(); }
+
+// ---- スタッフの画面：自分がいつ働くか・その時間にやること・一緒に入る人（お金と設定は出さない）----
+function renderStaff() {
+  const t = T();
+  if (!person(me)) me = (S.staff[0] || {}).id || '';
+  const sel = document.getElementById('me');
+  sel.textContent = '';
+  for (const p of S.staff) { const o = el('option', '', p.name + 'さん'); o.value = p.id; sel.appendChild(o); }
+  sel.value = me;
+  const mine = shifts().filter(s => s.staff === me);
+  document.getElementById('myTotal').textContent = '今週は ' + new Set(mine.map(s => s.day)).size + '日・' + hours(mine.reduce((a, s) => a + paid(s), 0));
+  const box = document.getElementById('myWeek');
+  box.textContent = '';
+  for (let d = 0; d < 7; d++) {
+    const dt = dateOf(shiftDate(week, d));
+    const label = (dt.getMonth() + 1) + '/' + dt.getDate() + '（' + DAYS[d] + '）';
+    const s = mine.find(x => x.day === d);
+    if (!s) { box.appendChild(el('div', 'myday off', label + '　休み')); continue; }
+    const card = el('div', 'myday work');
+    const head = el('div', 'd', label);
+    const role = el('span', 'role', s.role || '役割なし');
+    role.style.background = t.color[s.role] || '#66707b';
+    head.appendChild(role);
+    card.appendChild(head);
+    card.appendChild(el('div', 'mytime', short(s.start) + '〜' + short(s.end)));
+    const items = [[short(s.start), '出勤。手を洗って、連絡ノートを読む']];
+    for (const [at, text] of (t.tasks || {})[s.role] || [])
+      if (toMin(at) >= toMin(s.start) && toMin(at) < toMin(s.end)) items.push([short(at), text]);
+    const br = breakOf(toMin(s.end) - toMin(s.start));
+    if (br) items.push(['休憩', br + '分（ほかの人と交代で）']);
+    items.push([short(s.end), '次の人に引き継いで、退勤']);
+    const ul = el('ul', 'todo');
+    for (const [at, text] of items) { const li = el('li'); li.append(el('b', '', at), el('span', '', text)); ul.appendChild(li); }
+    card.appendChild(ul);
+    const others = shifts().filter(x => x.day === d && x.staff !== me && toMin(x.start) < toMin(s.end) && toMin(x.end) > toMin(s.start));
+    card.appendChild(el('div', 'with', '一緒に入る人：' + (others.length
+      ? others.map(x => ((person(x.staff) || {}).name || '') + 'さん（' + (x.role || '') + ' ' + short(x.start) + '〜' + short(x.end) + '）').join('、')
+      : 'いません')));
+    box.appendChild(card);
+  }
 }
 
 function renderPalette() {
@@ -726,9 +1004,15 @@ document.getElementById('addPerson').onclick = () => {
   save(); render();
 };
 
+document.getElementById('viewManager').onclick = () => { mode = 'manager'; render(); };
+document.getElementById('viewStaff').onclick = () => { mode = 'staff'; render(); window.scrollTo(0, 0); };
+document.getElementById('me').onchange = e => { me = e.target.value; render(); };
+
 // ---- 判定と書き出しのための口 ----
 window.SHIFT = {
-  state: () => JSON.parse(JSON.stringify({biz: S.biz, staff: S.staff, patterns: S.patterns, shifts: shifts(), week})),
+  state: () => JSON.parse(JSON.stringify({biz: S.biz, staff: S.staff, patterns: S.patterns, shifts: shifts(), week,
+    t: {open: T().open, need: T().need, roles: T().roles}})),
+  day: () => tlDay,
   exportCSV,
   importActual,
   cost: weekCost,
