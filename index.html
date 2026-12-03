@@ -17,10 +17,20 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="deco.js" as="script">
+<script>
+// 季節の飾りの絵を、ページを読む間に先読みする（読む順番を待つと、ステージの絵が遅れて出る）。季節の決め方は deco.js と同じ
+(function () {
+  var m = new Date().getMonth() + 1, s = null;
+  try { s = new URLSearchParams(location.search).get('deco') || localStorage.getItem('shift-deco'); } catch (e) {}
+  if (!s) s = m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter';
+  if (s !== 'none') { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'deco-' + s + '.js'; document.head.appendChild(l); }
+})();
+</script>
 <style>
 /* シフト表（見本）── 連載「AI内製化の羅針盤」#45 の見本。店も人も架空。外へ通信しない・記録はこの端末の中だけ。
    ドラッグは pointer で作る（HTML5 のドラッグは指で効かないため）。判定は ../検査_シフト.py */
-:root{--ink:#26303a;--sub:#66707b;--line:#dfe4ea;--bg:#f6f8fa;--card:#fff;--accent:#2a6fb0;--warn:#b4561f;--warnbg:#fff1e6;--ok:#2f8a5c;--short:#e2574c;--over:#8fb8de;--band:#fff8e6}
+:root{--ink:#26303a;--sub:#66707b;--line:#dfe4ea;--bg:#f6f8fa;--card:#fff;--accent:#2a6fb0;--warn:#b4561f;--warnbg:#fff1e6;--ok:#2f8a5c;--short:#c9392f;--over:#8fb8de;--band:#fff8e6}
 *{box-sizing:border-box}
 html{color-scheme:light}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;-webkit-text-size-adjust:100%}
@@ -154,11 +164,43 @@ body:not(.staff) .staff-only{display:none !important}
   #timeline{--col:44px}
   .tl-name{width:84px;font-size:12px}
   .myday .mytime{font-size:22px}
+}
+/* 月のカレンダー（日を押すと、その日の時間帯の表へ降りる） */
+.calnav{flex-wrap:nowrap;margin-bottom:8px}
+.calnav .month{flex:1;text-align:center;font-weight:700;font-size:16px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal .wd{font-size:12px;text-align:center;color:var(--sub)}
+.cal .wd.sat{color:#2a6fb0}
+.cal .wd.sun{color:#c0392b}
+.cal-day{min-height:68px;padding:5px 6px 6px;border-radius:10px;display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:2px;background:#fff;border:1px solid var(--line);min-width:0}
+.cal-day .dn{font-weight:800;font-size:15px;line-height:1.1}
+.cal-day .cn{font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden}
+.cal-day .cn b{color:var(--short)}
+.cal-day .strip{display:flex;height:9px;border-radius:3px;overflow:hidden;margin-top:auto;gap:1px}
+.cal-day .strip i{flex:1;background:#9fd3b6}
+.cal-day .strip i.short{background:var(--short)}
+.cal-day .strip i.none{background:#e3e7ec}
+.cal-day.out{opacity:.45}
+.cal-day.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cal-day.today .dn::after{content:"今日";font-size:10px;font-weight:700;color:var(--accent);margin-left:4px;vertical-align:2px}
+.cal-day.sel{outline:3px solid var(--accent);outline-offset:1px}
+.cal-day.blank .cn{color:#9aa3ad}
+.tlhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tlhead h2{margin:0;flex:1}
+.grid thead th button.dh{min-height:30px;padding:0 6px;border:0;background:none;font:inherit;font-weight:700;text-decoration:underline dotted;text-underline-offset:3px}
+.card.flash{animation:flash 1.4s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 5px rgba(42,111,176,.55)}100%{box-shadow:0 0 0 0 rgba(42,111,176,0)}}
+@media (max-width:640px){
+  .cal{gap:3px}
+  .cal-day{min-height:58px;padding:4px 3px 5px;border-radius:8px}
+  .cal-day .dn{font-size:14px}
+  .cal-day .cn{font-size:10.5px}
+  .cal-day.today .dn::after{display:none}
 }</style>
 </head>
 <body>
 <main>
-  <h1>シフト表<small>見本</small></h1>
+  <header id="stage" class="stage"><h1>シフト表<small>見本</small></h1></header>
   <div class="viewsw" role="group" aria-label="画面の切りかえ">
     <button type="button" id="viewManager">管理者の画面</button>
     <button type="button" id="viewStaff">スタッフの画面</button>
@@ -195,38 +237,50 @@ body:not(.staff) .staff-only{display:none !important}
     <p class="legend">シフトを変えたい時・休みたい時は、早めに管理者に伝えてください。</p>
   </section>
 
-  <section class="card mgr">
-    <h2>時間帯の表（日ごと）</h2>
+  <section class="card mgr" id="calCard">
+    <h2 data-ico="cal">月のカレンダー（日を押すと、その日の時間帯の表へ）</h2>
+    <div class="bar calnav">
+      <button type="button" id="prevMonth" aria-label="前の月">‹</button>
+      <span class="month" id="monthText"></span>
+      <button type="button" id="nextMonth" aria-label="次の月">›</button>
+      <button type="button" id="thisMonth">今月へ</button>
+    </div>
+    <div class="cal" id="cal"></div>
+    <p class="legend">下の帯＝その日の時間ごとの様子（赤＝足りない時間・緑＝足りている・灰＝休業や要る人数の無い時間）。「まだ」はシフトを組んでいない週です。</p>
+  </section>
+
+  <section class="card mgr" id="tlCard">
+    <div class="tlhead"><h2 data-ico="time">時間帯の表（日ごと）</h2><button type="button" id="toCal">‹ カレンダーへ</button></div>
     <div class="daytabs" id="dayTabs"></div>
     <div class="tlwrap"><div id="timeline"></div></div>
     <p class="legend">帯＝その人のシフト（ドラッグで時刻を動かす・右の端を引いて長さを変える・押すと直す）。下の段＝役割ごとの「その時間にいる人数／要る人数」。赤＝足りない。</p>
   </section>
 
   <section class="card mgr">
-    <h2>週の表（シフトの型をドラッグして置く）</h2>
+    <h2 data-ico="grid">週の表（シフトの型をドラッグして置く）</h2>
     <div class="palette" id="palette"></div>
     <div class="gridwrap"><table class="grid" id="grid"></table></div>
   </section>
 
   <section class="card mgr">
-    <h2>知らせ</h2>
+    <h2 data-ico="bell">知らせ</h2>
     <ul id="alerts"></ul>
   </section>
 
   <section class="card mgr">
-    <h2>曜日ごとの人数（役割ごと）</h2>
+    <h2 data-ico="chart">曜日ごとの人数（役割ごと）</h2>
     <div class="cov" id="coverage"></div>
     <p class="legend">数字＝その時間にいる人数。赤＝要る人数に足りない／緑＝足りている／青＝多い。赤い所に型を置いていくと、埋まっていきます。要る人数は業態のひな形です。</p>
   </section>
 
   <section class="card mgr">
-    <h2>人の設定（時給・勤務形態・役割）</h2>
+    <h2 data-ico="people">人の設定（時給・勤務形態・役割）</h2>
     <div class="people" id="people"></div>
     <p><button type="button" id="addPerson">人を足す</button></p>
   </section>
 
   <section class="card mgr">
-    <h2>勤怠とつなぐ（CSV）</h2>
+    <h2 data-ico="link">勤怠とつなぐ（CSV）</h2>
     <p>この週のシフトを CSV で書き出して、勤怠の仕組みに読みこめます。打刻の実績（同じ列の CSV）を読みこむと、予定との差を人ごとに出します。</p>
     <div class="bar">
       <button type="button" id="exportBtn">この週を CSV で書き出す</button>
@@ -261,7 +315,7 @@ body:not(.staff) .staff-only{display:none !important}
 // ---- 業態のひな形（店も人も架空）----
 const DAYS = '月火水木金土日';
 const TEMPLATES = {
-  cafe: {label: 'カフェ', open: [8, 20], closed: [], roles: ['ホール', 'キッチン'],
+  cafe: {label: 'カフェ', open: [8, 20], closed: [6], roles: ['ホール', 'キッチン'],
     color: {'ホール': '#2a6fb0', 'キッチン': '#b4561f'},
     need: {'ホール': [[8, 20, 1], [12, 14, 2]], 'キッチン': [[10, 20, 1]]},
     patterns: [['早番', '08:00', '14:00'], ['中番', '11:00', '17:00'], ['遅番', '14:00', '20:00'], ['通し', '09:00', '18:00']],
@@ -270,7 +324,10 @@ const TEMPLATES = {
       ['S02', '鈴木', 'パート', 1150, true, 1200000, 3, 6, ['ホール'], [5, 6]],
       ['S03', '高橋', 'アルバイト', 1100, false, 0, 3, 6, ['ホール', 'キッチン'], [0, 1]],
       ['S04', '田中', 'パート', 1200, false, 0, 5, 6, ['キッチン'], [6]],
-      ['S05', '伊藤', 'アルバイト', 1100, false, 0, 3, 8, ['ホール'], [2]]],
+      ['S05', '伊藤', 'アルバイト', 1100, false, 0, 3, 8, ['ホール'], [2]],
+      ['S06', '山田', 'アルバイト', 1100, false, 0, 3, 6, ['ホール'], [5, 6]],
+      ['S07', '渡辺', 'パート', 1150, false, 0, 4, 6, ['キッチン', 'ホール'], [5, 6]],
+      ['S08', '中島', 'パート', 1150, false, 0, 4, 6, ['ホール', 'キッチン'], [5, 6]]],
     week: [['S01', 0, 3, 'キッチン'], ['S02', 0, 1, 'ホール'], ['S04', 0, 0, 'キッチン'], ['S05', 0, 2, 'ホール'],
       ['S01', 1, 3, 'キッチン'], ['S04', 1, 1, 'キッチン'], ['S05', 1, 2, 'ホール'],
       ['S02', 2, 1, 'ホール'], ['S04', 2, 0, 'キッチン'], ['S03', 2, 2, 'ホール'],
@@ -280,7 +337,7 @@ const TEMPLATES = {
     tasks: {'ホール': [['08:00', '開店準備（テーブルを拭く・メニューを並べる）'], ['11:30', 'ランチの前に、カトラリーとおしぼりを補充'], ['12:00', 'ランチのピーク：案内と片付け（2人で）'], ['15:00', 'テラス席とトイレの掃除'], ['19:30', '閉店の片付け・レジ締め']],
       'キッチン': [['09:00', '仕込み（サラダ・スープ）'], ['11:00', 'ランチの準備'], ['14:00', '洗い物と在庫の確認'], ['18:00', '明日の仕込みのメモ'], ['19:45', '火の元と冷蔵庫の確認']]},
     budget: 170000},
-  zakka: {label: '雑貨店', open: [10, 20], closed: [], roles: ['レジ', '品出し'],
+  zakka: {label: '雑貨店', open: [10, 20], closed: [6], roles: ['レジ', '品出し'],
     color: {'レジ': '#2a6fb0', '品出し': '#2f8a5c'},
     need: {'レジ': [[10, 20, 1], [12, 15, 2]], '品出し': [[10, 13, 1]]},
     patterns: [['開店', '10:00', '16:00'], ['閉店', '14:00', '20:00'], ['通し', '10:00', '19:00'], ['昼', '12:00', '16:00']],
@@ -288,7 +345,9 @@ const TEMPLATES = {
       ['A01', '山本', '社員', 1500, false, 0, 5, 9, ['レジ', '品出し'], []],
       ['A02', '中村', 'パート', 1100, true, 1200000, 3, 6, ['レジ'], [6]],
       ['A03', '小林', 'アルバイト', 1080, false, 0, 3, 6, ['レジ', '品出し'], [0]],
-      ['A04', '加藤', 'パート', 1120, false, 0, 4, 6, ['品出し', 'レジ'], [3]]],
+      ['A04', '加藤', 'パート', 1120, false, 0, 4, 6, ['品出し', 'レジ'], [3]],
+      ['A05', '松本', 'アルバイト', 1080, false, 0, 4, 6, ['レジ', '品出し'], [0]],
+      ['A06', '井上', 'パート', 1100, false, 0, 4, 6, ['レジ'], [2]]],
     week: [['A01', 0, 2, '品出し'], ['A02', 0, 3, 'レジ'], ['A01', 1, 2, 'レジ'], ['A04', 1, 0, '品出し'],
       ['A02', 2, 1, 'レジ'], ['A03', 2, 0, '品出し'], ['A01', 3, 2, 'レジ'], ['A03', 3, 1, 'レジ'],
       ['A01', 4, 2, 'レジ'], ['A04', 4, 0, '品出し'], ['A02', 5, 3, 'レジ'], ['A04', 5, 1, 'レジ']],
@@ -303,7 +362,10 @@ const TEMPLATES = {
       ['D01', '木村', '社員', 1700, false, 0, 5, 9, ['介護', '送迎'], [6]],
       ['D02', '林', '社員', 1900, false, 0, 5, 9, ['看護'], [6]],
       ['D03', '清水', 'パート', 1200, true, 1200000, 3, 6, ['介護'], [5, 6]],
-      ['D04', '森', 'パート', 1150, false, 0, 4, 6, ['送迎', '介護'], [6]]],
+      ['D04', '森', 'パート', 1150, false, 0, 4, 6, ['送迎', '介護'], [6]],
+      ['D05', '斎藤', 'パート', 1200, false, 0, 4, 9, ['介護'], [6]],
+      ['D06', '岡田', 'パート', 1150, false, 0, 3, 6, ['送迎', '介護'], [6]],
+      ['D07', '前田', 'パート', 1800, false, 0, 3, 9, ['看護'], [6]]],
     week: [['D01', 0, 0, '介護'], ['D02', 0, 0, '看護'], ['D04', 0, 1, '送迎'], ['D01', 1, 0, '介護'], ['D02', 1, 0, '看護'],
       ['D03', 1, 1, '介護'], ['D01', 2, 0, '介護'], ['D02', 2, 0, '看護'], ['D04', 2, 2, '送迎'],
       ['D01', 3, 0, '介護'], ['D02', 3, 0, '看護'], ['D03', 3, 1, '介護'], ['D02', 4, 0, '看護'], ['D04', 4, 1, '送迎']],
@@ -333,23 +395,58 @@ const STORE = 'shift-sample-v1';
 let S = null;
 function fresh(biz) {
   const t = TEMPLATES[biz];
-  const wk = mondayOf(new Date());
-  let n = 0;
-  return {
+  const st = {
     biz,
     staff: t.staff.map(([id, name, type, wage, dependent, cap, maxDays, maxHours, roles, off]) =>
       ({id, name, type, wage, dependent, cap, maxDays, maxHours, roles: roles.slice(), off: off.slice()})),
     patterns: t.patterns.map(([name, start, end], i) => ({id: 'p' + i, name, start, end})),
-    weeks: {[wk]: t.week.map(([staff, day, p, role]) => {
-      const pt = t.patterns[p];
-      return {id: 'x' + (++n), staff, day, start: pt[1], end: pt[2], role};
-    })},
-    budget: {[wk]: t.budget},
-    seq: n
+    weeks: {}, budget: {}, seq: 0, v: 2
   };
+  addSampleWeeks(st, t, mondayOf(new Date()));
+  return st;
 }
-try { S = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { S = null; }
-if (!S || !TEMPLATES[S.biz]) S = fresh('cafe');
+// 見本の月（カレンダーに様子の違う日が並ぶように）：先週までは組み終わり・今週はひな形どおり・来週は組みかけ・再来週は前半だけ。その先はまだ
+const SAMPLE_WEEKS = [[-4, 'done'], [-3, 'done'], [-2, 'done'], [-1, 'done'], [0, 'base'], [1, 'draft'], [2, 'half']];
+function addSampleWeeks(st, t, wk) {
+  for (const [off, kind] of SAMPLE_WEEKS) {
+    const k = shiftDate(wk, off * 7);
+    if ((st.weeks[k] || []).length) continue;
+    let list = t.week.map(([staff, day, p, role]) => ({staff, day, start: t.patterns[p][1], end: t.patterns[p][2], role}));
+    if (kind === 'done') fillGaps(t, list, st.staff, [0, 1, 2, 3, 4, 5, 6]);
+    if (kind === 'draft') fillGaps(t, list, st.staff, [0, 1, 2]);
+    if (kind === 'half') list = list.filter(s => s.day < 4);
+    st.weeks[k] = list.map(s => Object.assign({id: 'x' + (++st.seq)}, s));
+    if (st.budget[k] === undefined) st.budget[k] = t.budget;
+  }
+}
+// 足りない時間に、入れる人（役割・休みの希望・週の日数と1日の時間の上限の内）を型で足していく。見本の月を作る時だけ使う。
+// 1回ごとに、足りない時間をいちばん多く埋める人と型を選ぶ（同じなら、週の日数の残りが多い人）
+function fillGaps(t, list, staff, days) {
+  const used = id => new Set(list.filter(s => s.staff === id).map(s => s.day)).size;
+  for (const d of days) {
+    if (t.closed.includes(d)) continue;
+    for (let n = 0; n < 8; n++) {
+      let best = null;
+      for (const role of t.roles) {
+        const gaps = [];
+        for (let h = t.open[0]; h < t.open[1]; h++)
+          if (list.filter(s => s.day === d && s.role === role && covers(s, h)).length < needOf(t, role, h)) gaps.push(h);
+        if (!gaps.length) continue;
+        for (const q of staff) {
+          if (!q.roles.includes(role) || q.off.includes(d) || list.some(s => s.staff === q.id && s.day === d) || used(q.id) >= q.maxDays) continue;
+          for (const [, a, b] of t.patterns) {
+            const s = {staff: q.id, day: d, start: a, end: b, role};
+            if (paid(s) > q.maxHours * 60) continue;
+            const score = gaps.filter(h => covers(s, h)).length * 10 + q.maxDays - used(q.id);
+            if (score >= 10 && (!best || score > best.score)) best = {score, s};
+          }
+        }
+      }
+      if (!best) break;
+      list.push(best.s);
+    }
+  }
+}
 function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
 
 let week = mondayOf(new Date());
@@ -361,6 +458,16 @@ const costOf = s => { const p = person(s.staff); return p ? paid(s) / 60 * p.wag
 const weekCost = () => Math.round(shifts().reduce((a, s) => a + costOf(s), 0));
 // その時間（h時〜h+1時）に30分以上いるか
 const covers = (s, h) => Math.min(toMin(s.end), (h + 1) * 60) - Math.max(toMin(s.start), h * 60) >= 30;
+
+try { S = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { S = null; }
+if (!S || !TEMPLATES[S.biz]) S = fresh('cafe');
+// 前の版で残った記録（今週だけ）には、後から足した見本の人と、カレンダー用の見本の週を足す。今いる人と組んである週はそのまま
+if (S.v !== 2) {
+  for (const p of fresh(S.biz).staff) if (!S.staff.some(q => q.id === p.id)) S.staff.push(p);
+  addSampleWeeks(S, TEMPLATES[S.biz], mondayOf(new Date()));
+  S.v = 2;
+  save();
+}
 
 // ---- 画面（管理者／スタッフ）と、時間帯の表の曜日 ----
 // スタッフの画面は、時給・お金・設定を出さない。本番ではスタッフは自分の画面だけを開ける形にする（見本なので切りかえで見られる）
@@ -401,11 +508,14 @@ function render() {
   document.getElementById('viewStaff').setAttribute('aria-pressed', String(mode === 'staff'));
   renderPalette();
   const alerts = renderAlerts();
+  renderCalendar();
   renderTimeline(alerts);
   renderGrid(alerts);
   renderCoverage();
   renderPeople();
   renderStaff();
+  noteShort();
+  if (window.DECO) window.DECO.update();
 }
 
 // ---- 時間帯の表（日ごと）：人ごとの帯と、その真下に「その時間にいる人数／要る人数」----
@@ -450,6 +560,7 @@ function renderTimeline(alerts) {
       bar.style.left = (a - o0 * 60) / 60 * col + 'px';
       bar.style.width = Math.max(col / 2, (z - a) / 60 * col) + 'px';
       bar.style.background = t.color[s.role] || '#66707b';
+      bar.dataset.ri = t.roles.indexOf(s.role);   // 季節の飾りが、役割の色を差しかえる印
       bar.appendChild(el('b', '', short(s.start) + '–' + short(s.end)));
       bar.appendChild(el('span', '', s.role || '役割なし'));
       const grip = el('span', 'grip');
@@ -539,6 +650,7 @@ function endBar(e) {
   if (!d.moved) { openEditor(d.id); return; }
   s.start = hm(d.a);
   s.end = hm(d.z);
+  fx('move', e.clientX, e.clientY);
   if (d.kind === 'move') {
     const hit = document.elementFromPoint(e.clientX, e.clientY);
     const tr = hit ? hit.closest('.tl-track[data-staff]') : null;
@@ -575,6 +687,7 @@ function renderStaff() {
     const head = el('div', 'd', label);
     const role = el('span', 'role', s.role || '役割なし');
     role.style.background = t.color[s.role] || '#66707b';
+    role.dataset.ri = t.roles.indexOf(s.role);
     head.appendChild(role);
     card.appendChild(head);
     card.appendChild(el('div', 'mytime', short(s.start) + '〜' + short(s.end)));
@@ -615,8 +728,14 @@ function renderGrid(alerts) {
   const thead = el('thead'), hr = el('tr');
   hr.appendChild(el('th', 'who', '人'));
   for (let d = 0; d < 7; d++) {
-    const dt = dateOf(shiftDate(week, d));
-    hr.appendChild(el('th', '', (dt.getMonth() + 1) + '/' + dt.getDate() + '（' + DAYS[d] + '）'));
+    const k = shiftDate(week, d), dt = dateOf(k);
+    const th = el('th');
+    const b = el('button', 'dh', (dt.getMonth() + 1) + '/' + dt.getDate() + '（' + DAYS[d] + '）');
+    b.type = 'button';
+    b.title = 'この日の時間帯の表へ';
+    b.onclick = e => drill(k, e, 'grid');
+    th.appendChild(b);
+    hr.appendChild(th);
   }
   thead.appendChild(hr);
   g.appendChild(thead);
@@ -639,6 +758,7 @@ function renderGrid(alerts) {
         const c = el('div', 'shift' + (alerts.ids.has(s.id) ? ' warn' : ''));
         c.dataset.id = s.id;
         c.style.background = t.color[s.role] || '#66707b';
+        c.dataset.ri = t.roles.indexOf(s.role);
         c.appendChild(el('b', '', short(s.start) + '–' + short(s.end)));
         c.appendChild(el('span', '', s.role || '役割なし'));
         c.appendChild(el('span', '', hours(paid(s))));
@@ -682,10 +802,125 @@ function renderAlerts() {
   return {list, ids};
 }
 
-function needAt(role, h) {
+function needOf(t, role, h) {
   let n = 0;
-  for (const [a, b, c] of T().need[role] || []) if (a <= h && h < b) n = c;
+  for (const [a, b, c] of t.need[role] || []) if (a <= h && h < b) n = c;
   return n;
+}
+const needAt = (role, h) => needOf(T(), role, h);
+
+// ---- 月のカレンダー：日ごとの様子（人数と、時間ごとに足りているか）。押すと、その日の時間帯の表へ降りる ----
+let calMonth = new Date().getFullYear() * 12 + new Date().getMonth();
+function dayLook(k) {
+  const t = T(), dt = dateOf(k), d = (dt.getDay() + 6) % 7;
+  const list = S.weeks[mondayOf(dt)] || [];
+  if (!list.length) return null;   // まだ組んでいない週
+  const day = list.filter(s => s.day === d);
+  const closed = t.closed.includes(d);
+  const hrs = [];
+  for (let h = t.open[0]; h < t.open[1]; h++) {
+    let need = 0, short = false;
+    for (const role of t.roles) {
+      const n = closed ? 0 : needOf(t, role, h);
+      need += n;
+      if (day.filter(s => s.role === role && covers(s, h)).length < n) short = true;
+    }
+    hrs.push(short ? 'short' : need ? 'ok' : 'none');
+  }
+  return {people: new Set(day.map(s => s.staff)).size, hrs, short: hrs.filter(x => x === 'short').length, closed};
+}
+function renderCalendar() {
+  const y = Math.floor(calMonth / 12), m = calMonth % 12;
+  document.getElementById('monthText').textContent = y + '年' + (m + 1) + '月';
+  const box = document.getElementById('cal');
+  box.textContent = '';
+  [...DAYS].forEach((w, i) => box.appendChild(el('div', 'wd' + (i === 5 ? ' sat' : i === 6 ? ' sun' : ''), w)));
+  const first = new Date(y, m, 1, 12);
+  const lead = (first.getDay() + 6) % 7, len = new Date(y, m + 1, 0).getDate();
+  const todayK = keyOf(new Date()), selK = shiftDate(week, tlDay);
+  const k0 = mondayOf(first);
+  for (let i = 0; i < Math.ceil((lead + len) / 7) * 7; i++) {
+    const k = shiftDate(k0, i), dt = dateOf(k), look = dayLook(k), wd = (dt.getDay() + 6) % 7;
+    const b = el('button', 'cal-day' + (dt.getMonth() !== m ? ' out' : '') + (k === todayK ? ' today' : '') + (k === selK ? ' sel' : '') + (look ? '' : ' blank'));
+    b.type = 'button';
+    b.dataset.date = k;
+    b.appendChild(el('span', 'dn', String(dt.getDate())));
+    const cn = el('span', 'cn', !look ? 'まだ' : look.closed ? '休業' : look.people + '人');
+    if (look && look.short) { cn.appendChild(document.createTextNode(' ')); cn.appendChild(el('b', '', '不足')); }
+    b.appendChild(cn);
+    const strip = el('span', 'strip');
+    for (const s of look ? look.hrs : ['none']) strip.appendChild(el('i', s));
+    b.appendChild(strip);
+    b.setAttribute('aria-label', (dt.getMonth() + 1) + '月' + dt.getDate() + '日（' + DAYS[wd] + '）' +
+      (!look ? 'まだ組んでいません' : look.closed ? '休業日' : look.people + '人・' + (look.short ? '足りない時間が' + look.short + '時間' : '足りています')));
+    b.onclick = e => drill(k, e, 'cal');
+    box.appendChild(b);
+  }
+}
+// 降りる：週と曜日をその日に合わせて、時間帯の表へ。端末の「戻る」と「‹ カレンダーへ」で1段ずつ戻る
+let drilled = false, ignorePop = false, calY = 0, drillFrom = 'cal';
+const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function drill(k, e, from) {
+  drillFrom = from;
+  if (from === 'cal') calY = scrollY;
+  week = mondayOf(dateOf(k));
+  tlDay = (dateOf(k).getDay() + 6) % 7;
+  render();
+  if (drilled) history.replaceState({shiftDay: k}, '');
+  else { history.pushState({shiftDay: k}, ''); drilled = true; }
+  const card = document.getElementById('tlCard');
+  card.scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'start'});
+  card.classList.remove('flash');
+  void card.offsetWidth;
+  card.classList.add('flash');
+  if (e) fx('drill', e.clientX, e.clientY);
+}
+function showCal() {
+  const b = calmMotion() ? 'auto' : 'smooth';
+  if (drillFrom === 'cal') window.scrollTo({top: calY, behavior: b});
+  else document.getElementById('calCard').scrollIntoView({behavior: b, block: 'start'});
+}
+function leaveDrill() {   // 降りた段をその場で閉じ、履歴は1つだけ戻す（2回押しても戻りすぎない）
+  if (!drilled) return false;
+  drilled = false;
+  ignorePop = true;
+  history.back();
+  return true;
+}
+addEventListener('popstate', () => {
+  if (ignorePop) { ignorePop = false; return; }
+  if (drilled) { drilled = false; showCal(); }
+});
+document.getElementById('toCal').onclick = () => {
+  const k = shiftDate(week, tlDay), dt = dateOf(k);
+  if (drillFrom !== 'cal' || !drilled) calMonth = dt.getFullYear() * 12 + dt.getMonth();
+  leaveDrill();
+  render();
+  showCal();
+};
+document.getElementById('prevMonth').onclick = () => { calMonth--; render(); };
+document.getElementById('nextMonth').onclick = () => { calMonth++; render(); };
+document.getElementById('thisMonth').onclick = () => { calMonth = new Date().getFullYear() * 12 + new Date().getMonth(); render(); };
+
+// ---- 飾り（季節の絵と動き）へ知らせる。飾りの無い時は何もしない ----
+function fx(kind, x, y) { if (window.DECO) window.DECO.fx(kind, x, y); }
+// 足りない時間が減った・その日が埋まった時に、飾りへ知らせる（週や業態を切りかえた時は比べない）
+let lastShort = null;
+function noteShort() {
+  const t = T();
+  let wk = 0, dy = 0;
+  for (let d = 0; d < 7; d++) {
+    if (t.closed.includes(d)) continue;
+    const day = shifts().filter(s => s.day === d);
+    for (const role of t.roles) for (let h = t.open[0]; h < t.open[1]; h++)
+      if (day.filter(s => s.role === role && covers(s, h)).length < needOf(t, role, h)) { wk++; if (d === tlDay) dy++; }
+  }
+  const key = S.biz + week + ':' + tlDay;
+  if (lastShort && lastShort.key === key) {
+    if (dy === 0 && lastShort.dy > 0) fx('dayfill');
+    else if (wk < lastShort.wk) fx('fill');
+  }
+  lastShort = {key, wk, dy};
 }
 function renderCoverage() {
   const t = T();
@@ -841,7 +1076,7 @@ function endDrag(e) {
   const c = d.ghost ? cellAt(e.clientX, e.clientY) : null;
   finish();
   drag = null;
-  if (c) drop(d.payload, c.dataset.staff, Number(c.dataset.day));
+  if (c) { fx('drop', e.clientX, e.clientY); drop(d.payload, c.dataset.staff, Number(c.dataset.day)); }
   else if (!d.ghost && d.payload.kind === 'shift') openEditor(d.payload.id);
 }
 function cancelDrag() { finish(); drag = null; }
@@ -887,10 +1122,17 @@ document.getElementById('edClose').onclick = closeEditor;
 document.getElementById('edSave').onclick = () => {
   const s = shifts().find(x => x.id === editing);
   const a = document.getElementById('edStart').value, b = document.getElementById('edEnd').value;
-  if (s && a && b && toMin(b) > toMin(a)) { s.start = a; s.end = b; s.role = document.getElementById('edRole').value; save(); render(); }
+  if (s && a && b && toMin(b) > toMin(a)) {
+    const r = document.getElementById('edSave').getBoundingClientRect();
+    s.start = a; s.end = b; s.role = document.getElementById('edRole').value;
+    fx('save', r.left + r.width / 2, r.top);
+    save(); render();
+  }
   closeEditor();
 };
 document.getElementById('edDelete').onclick = () => {
+  const r = document.getElementById('edDelete').getBoundingClientRect();
+  fx('delete', r.left + r.width / 2, r.top);
   S.weeks[week] = shifts().filter(x => x.id !== editing);
   save(); render(); closeEditor();
 };
@@ -1004,8 +1246,8 @@ document.getElementById('addPerson').onclick = () => {
   save(); render();
 };
 
-document.getElementById('viewManager').onclick = () => { mode = 'manager'; render(); };
-document.getElementById('viewStaff').onclick = () => { mode = 'staff'; render(); window.scrollTo(0, 0); };
+document.getElementById('viewManager').onclick = () => { mode = 'manager'; render(); fx('view'); };
+document.getElementById('viewStaff').onclick = () => { leaveDrill(); mode = 'staff'; render(); window.scrollTo(0, 0); fx('view'); };
 document.getElementById('me').onchange = e => { me = e.target.value; render(); };
 
 // ---- 判定と書き出しのための口 ----
@@ -1016,10 +1258,20 @@ window.SHIFT = {
   exportCSV,
   importActual,
   cost: weekCost,
-  clearDay: d => { S.weeks[week] = shifts().filter(s => s.day !== d); save(); render(); }
+  clearDay: d => { S.weeks[week] = shifts().filter(s => s.day !== d); save(); render(); },
+  // 飾りのキャラが話す中身（選んでいる日の足りない時間／スタッフの画面ではその人の週）
+  look: () => {
+    const t = T(), day = shifts().filter(s => s.day === tlDay), short = [];
+    if (!t.closed.includes(tlDay)) for (const role of t.roles) for (let h = t.open[0]; h < t.open[1]; h++)
+      if (day.filter(s => s.role === role && covers(s, h)).length < needAt(role, h)) short.push([role, h]);
+    const p = person(me), mine = shifts().filter(s => s.staff === me);
+    return {mode, day: DAYS[tlDay], short, me: p ? p.name : '', myDays: new Set(mine.map(s => s.day)).size,
+      myHours: hours(mine.reduce((a, s) => a + paid(s), 0)), next: mine.filter(s => s.day >= (new Date().getDay() + 6) % 7).sort((a, b) => a.day - b.day)[0] || null};
+  }
 };
 
 render();
 </script>
+<script src="deco.js"></script>
 </body>
 </html>
