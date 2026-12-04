@@ -138,7 +138,7 @@ body:not(.staff) .staff-only{display:none !important}
 .daytabs button{min-width:52px;font-size:14px}
 .daytabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .tlwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-#timeline{--col:72px;position:relative;font-size:12.5px}
+#timeline{--col:72px;position:relative;font-size:12.5px;width:max-content;min-width:100%}
 .tl-name small,.myday .todo li span,.myday .with{word-break:keep-all;overflow-wrap:anywhere}
 .tl-row{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
 .tl-name{flex:none;width:112px;padding:6px 6px;position:sticky;left:0;z-index:2;background:#fff;font-size:13px;line-height:1.3}
@@ -160,6 +160,28 @@ body:not(.staff) .staff-only{display:none !important}
 .hc.over{background:var(--over)}
 .hc.none{background:#eceff2;color:#9aa3ad}
 .tl-total .hc{background:#eef2f6}
+/* 足りない時間を埋める窓（赤い時間を押すと開く）と、余裕の見える名前の列・空いた段 */
+.hc.short{cursor:pointer}
+.hc.pick{outline:3px solid var(--ink);outline-offset:-3px}
+.cov td.short{cursor:pointer}
+.tl-name small.left{display:inline;margin-left:5px;color:var(--ok);font-weight:700;white-space:nowrap}
+.tl-name small.left.cap{color:var(--sub);font-weight:400}
+.tl-track[data-staff]{cursor:copy}
+.tl-hint{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:11.5px;color:var(--sub);pointer-events:none;white-space:nowrap}
+.fill{margin-top:10px;border:2px solid var(--short);border-radius:12px;padding:10px 12px}
+.fill-head{display:flex;align-items:center;gap:8px}
+.fill-head b{flex:1;font-size:15px}
+.fill h3{margin:12px 0 6px;font-size:13.5px}
+.fill .opts{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.fill .opt{display:block;text-align:left;height:auto;padding:7px 10px;line-height:1.4}
+.fill .opt b{display:block;font-size:14px}
+.fill .opt small{display:block;color:var(--sub);font-size:12px}
+.fill .opt.best{border:2px solid var(--accent)}
+.fill .tag{display:inline-block;white-space:nowrap;margin-left:8px;color:var(--accent);font-size:12px;font-weight:800}
+.fill .blocked{margin:0;padding-left:1.2em;font-size:13px;line-height:1.6}
+.fill .blocked b{font-weight:700;margin-right:2px}
+.fill .note{font-size:12.5px;color:var(--sub);margin:10px 0 0}
+.fill .done{color:var(--ok);font-weight:700;margin:6px 0 8px}
 @media (max-width:640px){
   #timeline{--col:44px}
   .tl-name{width:84px;font-size:12px}
@@ -205,7 +227,7 @@ body:not(.staff) .staff-only{display:none !important}
     <button type="button" id="viewManager">管理者の画面</button>
     <button type="button" id="viewStaff">スタッフの画面</button>
   </div>
-  <p class="band mgr"><b>これは見本です。</b>店も人も架空です。上の「時間帯の表」で、その日に誰が何時にいて、時間ごとに何人いるかが見えます。帯はドラッグで時刻を動かせます。下の「週の表」へは、シフトの型をドラッグして置けます（スマホは指で）。記録はこの端末の中だけに残ります。</p>
+  <p class="band mgr"><b>これは見本です。</b>店も人も架空です。「時間帯の表」で、その日に誰が何時にいて、時間ごとに何人いるかが見えます。<b>赤い時間を押すと、入れる人の候補が出ます。</b>人の段の空いた所を押すとシフトを足せて、帯はドラッグで時刻を動かせます。「週の表」へは、シフトの型をドラッグしても置けます（スマホは指で）。記録はこの端末の中だけに残ります。</p>
   <p class="band staff-only"><b>これは見本です。</b>スタッフが見る画面です。自分がいつ働くか、その時間に何をするかだけが出ます。お金のことや細かい設定は、管理者の画面にだけあります。本番では、スタッフは自分の画面だけを開けるようにします。</p>
 
   <section class="card">
@@ -253,7 +275,11 @@ body:not(.staff) .staff-only{display:none !important}
     <div class="tlhead"><h2 data-ico="time">時間帯の表（日ごと）</h2><button type="button" id="toCal">‹ カレンダーへ</button></div>
     <div class="daytabs" id="dayTabs"></div>
     <div class="tlwrap"><div id="timeline"></div></div>
-    <p class="legend">帯＝その人のシフト（ドラッグで時刻を動かす・右の端を引いて長さを変える・押すと直す）。下の段＝役割ごとの「その時間にいる人数／要る人数」。赤＝足りない。</p>
+    <div id="fill" class="fill" hidden aria-live="polite">
+      <div class="fill-head"><b id="fillTitle"></b><button type="button" id="fillClose">閉じる</button></div>
+      <div id="fillBody"></div>
+    </div>
+    <p class="legend">下の段＝役割ごとの「その時間にいる人数／要る人数」。赤＝足りない（押すと、入れる人の候補）。帯＝その人のシフト（ドラッグで時刻を動かす・右の端を引いて長さを変える・押すと直す）。人の段の空いた所を押すと、シフトを足せます。名前の下の「あと◯日」＝週の上限まで、あと何日入れるか。</p>
   </section>
 
   <section class="card mgr">
@@ -270,7 +296,7 @@ body:not(.staff) .staff-only{display:none !important}
   <section class="card mgr">
     <h2 data-ico="chart">曜日ごとの人数（役割ごと）</h2>
     <div class="cov" id="coverage"></div>
-    <p class="legend">数字＝その時間にいる人数。赤＝要る人数に足りない／緑＝足りている／青＝多い。赤い所に型を置いていくと、埋まっていきます。要る人数は業態のひな形です。</p>
+    <p class="legend">数字＝その時間にいる人数。赤＝要る人数に足りない／緑＝足りている／青＝多い。赤い所を押すと、時間帯の表で入れる人の候補が出ます。要る人数は業態のひな形です。</p>
   </section>
 
   <section class="card mgr">
@@ -354,7 +380,7 @@ const TEMPLATES = {
     tasks: {'レジ': [['10:00', 'レジを開ける（つり銭の確認）'], ['12:00', '昼のピーク：レジ2台で'], ['17:00', 'ラッピングの資材を補充'], ['19:30', 'レジ締め']],
       '品出し': [['10:00', '入荷の検品'], ['11:00', '棚の補充と値札'], ['13:00', '売り場の手直し'], ['15:00', '在庫の数を確認']]},
     budget: 120000},
-  day: {label: 'デイサービス', open: [8, 18], closed: [6], roles: ['介護', '送迎', '看護'],
+  day: {label: 'デイサービス', open: [8, 18], closed: [5, 6], roles: ['介護', '送迎', '看護'],
     color: {'介護': '#2a6fb0', '送迎': '#7a5cb0', '看護': '#2f8a5c'},
     need: {'介護': [[9, 16, 2]], '送迎': [[8, 10, 1], [16, 18, 1]], '看護': [[9, 16, 1]]},
     patterns: [['日勤', '08:30', '17:30'], ['早出', '08:00', '14:00'], ['遅出', '12:00', '18:00'], ['送迎の朝', '08:00', '10:30']],
@@ -364,7 +390,7 @@ const TEMPLATES = {
       ['D03', '清水', 'パート', 1200, true, 1200000, 3, 6, ['介護'], [5, 6]],
       ['D04', '森', 'パート', 1150, false, 0, 4, 6, ['送迎', '介護'], [6]],
       ['D05', '斎藤', 'パート', 1200, false, 0, 4, 9, ['介護'], [6]],
-      ['D06', '岡田', 'パート', 1150, false, 0, 3, 6, ['送迎', '介護'], [6]],
+      ['D06', '岡田', 'パート', 1150, false, 0, 4, 6, ['送迎', '介護'], [6]],
       ['D07', '前田', 'パート', 1800, false, 0, 3, 9, ['看護'], [6]]],
     week: [['D01', 0, 0, '介護'], ['D02', 0, 0, '看護'], ['D04', 0, 1, '送迎'], ['D01', 1, 0, '介護'], ['D02', 1, 0, '看護'],
       ['D03', 1, 1, '介護'], ['D01', 2, 0, '介護'], ['D02', 2, 0, '看護'], ['D04', 2, 2, '送迎'],
@@ -391,7 +417,8 @@ const hours = m => (m % 60 ? (m / 60).toFixed(2).replace(/0+$/, '').replace(/\.$
 const short = t => t.replace(/^0/, '');
 
 // ---- 記録（この端末の中だけ）----
-const STORE = 'shift-sample-v1';
+// 見本の月を作り直した時（2026-12-04：組み終わりのはずの週に、足りない土曜が残っていた）に、記録の名前を変えた。前の記録は消す
+const STORE = 'shift-sample-v2';
 let S = null;
 function fresh(biz) {
   const t = TEMPLATES[biz];
@@ -400,51 +427,169 @@ function fresh(biz) {
     staff: t.staff.map(([id, name, type, wage, dependent, cap, maxDays, maxHours, roles, off]) =>
       ({id, name, type, wage, dependent, cap, maxDays, maxHours, roles: roles.slice(), off: off.slice()})),
     patterns: t.patterns.map(([name, start, end], i) => ({id: 'p' + i, name, start, end})),
-    weeks: {}, budget: {}, seq: 0, v: 2
+    weeks: {}, budget: {}, seq: 0
   };
   addSampleWeeks(st, t, mondayOf(new Date()));
   return st;
 }
-// 見本の月（カレンダーに様子の違う日が並ぶように）：先週までは組み終わり・今週はひな形どおり・来週は組みかけ・再来週は前半だけ。その先はまだ
+// 見本の月（カレンダーに様子の違う日が並ぶように）：先週までは組み終わり・今週はひな形どおり・来週は組みかけ・再来週は前半だけ。その先はまだ。
+// 組み終わりの週は、今週のひな形を、時間帯の表の「この時間を埋める」と同じ考え方で埋めた物（土曜は入れ替えが要る）
 const SAMPLE_WEEKS = [[-4, 'done'], [-3, 'done'], [-2, 'done'], [-1, 'done'], [0, 'base'], [1, 'draft'], [2, 'half']];
 function addSampleWeeks(st, t, wk) {
+  const base = () => t.week.map(([staff, day, p, role]) => ({staff, day, start: t.patterns[p][1], end: t.patterns[p][2], role}));
+  const done = base();
+  autoFill(t, done, st.staff, [0, 1, 2, 3, 4, 5, 6]);   // 組み終わりの4週は同じ中身（組むのは1回だけ）
   for (const [off, kind] of SAMPLE_WEEKS) {
     const k = shiftDate(wk, off * 7);
-    if ((st.weeks[k] || []).length) continue;
-    let list = t.week.map(([staff, day, p, role]) => ({staff, day, start: t.patterns[p][1], end: t.patterns[p][2], role}));
-    if (kind === 'done') fillGaps(t, list, st.staff, [0, 1, 2, 3, 4, 5, 6]);
-    if (kind === 'draft') fillGaps(t, list, st.staff, [0, 1, 2]);
+    let list = kind === 'done' ? done : base();
+    if (kind === 'draft') autoFill(t, list, st.staff, [0, 1, 2]);
     if (kind === 'half') list = list.filter(s => s.day < 4);
     st.weeks[k] = list.map(s => Object.assign({id: 'x' + (++st.seq)}, s));
-    if (st.budget[k] === undefined) st.budget[k] = t.budget;
+    st.budget[k] = t.budget;
   }
 }
-// 足りない時間に、入れる人（役割・休みの希望・週の日数と1日の時間の上限の内）を型で足していく。見本の月を作る時だけ使う。
-// 1回ごとに、足りない時間をいちばん多く埋める人と型を選ぶ（同じなら、週の日数の残りが多い人）
-function fillGaps(t, list, staff, days) {
-  const used = id => new Set(list.filter(s => s.staff === id).map(s => s.day)).size;
-  for (const d of days) {
-    if (t.closed.includes(d)) continue;
-    for (let n = 0; n < 8; n++) {
-      let best = null;
-      for (const role of t.roles) {
-        const gaps = [];
-        for (let h = t.open[0]; h < t.open[1]; h++)
-          if (list.filter(s => s.day === d && s.role === role && covers(s, h)).length < needOf(t, role, h)) gaps.push(h);
-        if (!gaps.length) continue;
-        for (const q of staff) {
-          if (!q.roles.includes(role) || q.off.includes(d) || list.some(s => s.staff === q.id && s.day === d) || used(q.id) >= q.maxDays) continue;
-          for (const [, a, b] of t.patterns) {
-            const s = {staff: q.id, day: d, start: a, end: b, role};
-            if (paid(s) > q.maxHours * 60) continue;
-            const score = gaps.filter(h => covers(s, h)).length * 10 + q.maxDays - used(q.id);
-            if (score >= 10 && (!best || score > best.score)) best = {score, s};
-          }
-        }
-      }
-      if (!best) break;
-      list.push(best.s);
+
+// ---- 足りない時間を埋める（時間帯の表で赤い時間を押した時と、見本の月を作る時に、同じ物を使う）----
+// 人ごとに「すぐ入れる（延ばす）」「入れ替えれば入れる」「入れない（その理由）」に分ける。
+// 見るのは決まり（役割・休みの希望・週の日数と1日の時間の上限）だけ。本人の都合は分からないので、画面では「声をかけて確かめて」と添える。
+// 中では時刻を分の数で扱う（初めて開いた時に見本の月を組むので、安いスマホでも待たせない）
+const MIN_SPAN = 180;   // 3時間より短いシフトは作らない
+const SWAP_COST = 5;    // 入れ替えは2人に頼むので、足りない時間30分ぶん割り引いて比べる
+const ov = (a, z, x) => Math.max(0, Math.min(z, (x + 1) * 60) - Math.max(a, x * 60));   // a〜z（分）が、x時の1時間にいる分
+const payOf = span => Math.max(0, span - breakOf(span));
+function gapsOf(t, list, d, role) {   // その日・役割の足りない時間（時）
+  if (t.closed.includes(d)) return [];
+  const [o0, o1] = t.open, n = new Array(o1 - o0).fill(0), out = [];
+  for (const s of list) if (s.day === d && s.role === role) {
+    const a = toMin(s.start), z = toMin(s.end);
+    for (let x = o0; x < o1; x++) if (ov(a, z, x) >= 30) n[x - o0]++;
+  }
+  for (let x = o0; x < o1; x++) if (n[x - o0] < needOf(t, role, x)) out.push(x);
+  return out;
+}
+const daysOf = (list, id) => new Set(list.filter(s => s.staff === id).map(s => s.day)).size;
+// 1日の上限に収まる、いちばん長いシフト（休憩を含む・30分きざみ）
+const spanOf = q => { let m = 1440; while (m > 0 && payOf(m) > q.maxHours * 60) m -= 30; return m; };
+const runOf = (gaps, h) => { let a = h, z = h + 1; while (gaps.includes(a - 1)) a--; while (gaps.includes(z)) z++; return [a, z]; };
+const win = b => b && {start: hm(b.a), end: hm(b.z), gain: b.gain, score: b.score};
+// 足りない時間をいちばん多く埋め、同じなら短い（安い）物。点＝埋める時間×10 − 働く時間。
+// 埋める時間は分で数える（30分いれば「いる」と数えるが、閉店の30分前に帰る組み方より、閉店までいる方を選ぶ）
+function pickWindow(cands, gaps, h, lim) {
+  let best = null;
+  for (const [a, z] of cands) {
+    if (z - a > lim || ov(a, z, h) < 30) continue;
+    let gain = 0, m = 0;
+    for (const x of gaps) { const o = ov(a, z, x); m += o; if (o >= 30) gain++; }
+    const score = m / 6 - payOf(z - a) / 60;
+    if (gain && (!best || score > best.score)) best = {a, z, gain, score};
+  }
+  return win(best);
+}
+// 新しく入る時間の候補：店の型と、足りない時間のまとまりの頭・お尻・押した時間にそろえた物
+function windowFor(t, q, h, gaps) {
+  const lim = spanOf(q), o0 = t.open[0] * 60, o1 = t.open[1] * 60;
+  if (lim < MIN_SPAN) return null;
+  const [ra, rz] = gaps.includes(h) ? runOf(gaps, h) : [h, h + 1];
+  const cands = t.patterns.map(([, a, b]) => [toMin(a), toMin(b)]);
+  const fit = (a, z) => {
+    a = Math.max(o0, a); z = Math.min(o1, z);
+    if (z - a < MIN_SPAN) { z = Math.min(o1, a + MIN_SPAN); a = Math.max(o0, z - MIN_SPAN); }
+    cands.push([a, z]);
+  };
+  for (const a of [ra * 60, h * 60]) { fit(a, a + lim); fit(a, rz * 60); }
+  for (const z of [rz * 60, (h + 1) * 60]) { fit(z - lim, z); fit(ra * 60, z); }
+  return pickWindow(cands, gaps, h, lim);
+}
+// もう入っている人を、同じ役割のまま延ばす・ずらす。その人が抜けると足りなくなる時間は、差し引いて数える
+function stretchFor(t, list, q, s, h, gaps) {
+  const lim = spanOf(q), o0 = t.open[0] * 60, o1 = t.open[1] * 60, a0 = toMin(s.start), z0 = toMin(s.end), thin = [];
+  for (let x = t.open[0]; x < t.open[1]; x++)
+    if (ov(a0, z0, x) >= 30 && list.filter(y => y.day === s.day && y.role === s.role && covers(y, x)).length - 1 < needOf(t, s.role, x)) thin.push(x);
+  let best = null;
+  for (let a = o0; a < o1; a += 30) for (let z = a + MIN_SPAN; z <= Math.min(o1, a + lim); z += 30) {
+    if (z < a0 || a > z0 || ov(a, z, h) < 30) continue;   // 元のシフトと重なる物だけ（別のシフトにはしない）
+    let add = 0, cut = 0, gain = 0;
+    for (const x of gaps) { const o = ov(a, z, x), b = ov(a0, z0, x); add += Math.max(0, o - b); if (o >= 30 && b < 30) gain++; }
+    for (const x of thin) { const o = ov(a, z, x); cut += Math.max(0, ov(a0, z0, x) - o); if (o < 30) gain--; }   // その人しかいない時間を削った分
+    const score = (add - cut) / 6 - (payOf(z - a) - payOf(z0 - a0)) / 60;
+    if (gain > 0 && (!best || score > best.score)) best = {a, z, gain, score};
+  }
+  return win(best);
+}
+const costOfIn = (q, start, end) => paid({start, end}) / 60 * q.wage;
+function optionsFor(t, list, staff, d, role, h) {
+  const gaps = gapsOf(t, list, d, role), direct = [], swap = [], blocked = [];
+  const days = new Map(), on = new Map();
+  for (const s of list) {
+    if (!days.has(s.staff)) days.set(s.staff, new Set());
+    days.get(s.staff).add(s.day);
+    on.set(s.staff + ':' + s.day, s);
+  }
+  const used = id => days.has(id) ? days.get(id).size : 0;
+  for (const q of staff) {
+    const mine = on.get(q.id + ':' + d);
+    if (!q.roles.includes(role)) { blocked.push({q, why: role + 'はできる役割に無い'}); continue; }
+    if (q.off.includes(d)) { blocked.push({q, why: DAYS[d] + '曜は休みの希望'}); continue; }
+    if (mine) {
+      const w = mine.role === role && !covers(mine, h) ? stretchFor(t, list, q, mine, h, gaps) : null;
+      if (w) direct.push(Object.assign({kind: 'extend', q, d, role, s: mine, cost: costOfIn(q, w.start, w.end) - costOfIn(q, mine.start, mine.end)}, w));
+      else blocked.push({q, why: mine.role !== role ? 'この日は ' + short(mine.start) + '–' + short(mine.end) + ' ' + mine.role + 'で入っている'
+        : covers(mine, h) ? 'この時間は、もう ' + short(mine.start) + '–' + short(mine.end) + ' で入っている'
+        : 'この日は ' + short(mine.start) + '–' + short(mine.end) + '（延ばすと1日の上限を超える）'});
+      continue;
     }
+    const w = windowFor(t, q, h, gaps);
+    if (!w) { blocked.push({q, why: '1日の上限（' + q.maxHours + '時間）では入れない'}); continue; }
+    const cost = costOfIn(q, w.start, w.end);
+    if (used(q.id) < q.maxDays) { direct.push(Object.assign({kind: 'new', q, d, role, cost}, w)); continue; }
+    // 週の上限まで入っている：ほかの日のシフトを1つ、空きのある人に替われば入れる
+    const alt = [];
+    for (const g of list) if (g.staff === q.id && g.day !== d)
+      for (const p of staff)
+        if (p.id !== q.id && p.roles.includes(g.role) && !p.off.includes(g.day) && !on.has(p.id + ':' + g.day) &&
+            used(p.id) < p.maxDays && paid(g) <= p.maxHours * 60)
+          alt.push(Object.assign({kind: 'swap', q, d, role, give: g, to: p, cost: cost + paid(g) / 60 * (p.wage - q.wage)}, w, {score: w.score - SWAP_COST}));
+    if (alt.length) swap.push(...alt);
+    else blocked.push({q, why: '週' + q.maxDays + '日の上限まで入っている（ほかの日を替われる人もいない）'});
+  }
+  const order = (x, y) => y.score - x.score || x.cost - y.cost;
+  direct.sort(order);
+  swap.sort((x, y) => order(x, y) || (y.to.maxDays - used(y.to.id)) - (x.to.maxDays - used(x.to.id)));
+  const best = [direct[0], swap[0]].filter(Boolean).sort(order)[0] || null;
+  return {gaps, direct, swap, blocked, best};
+}
+function applyOption(list, o, newId) {
+  if (o.kind === 'extend') { o.s.start = o.start; o.s.end = o.end; return; }
+  if (o.kind === 'swap') o.give.staff = o.to.id;
+  list.push(Object.assign(newId ? {id: newId()} : {}, {staff: o.q.id, day: o.d, start: o.start, end: o.end, role: o.role}));
+}
+// 足りない時間を、いちばん埋まる手から順に埋めていく。2つの順で試して、残りの少ない方を取る：
+// 週の中で入れる人の少ない時間から／入れる人の少ない曜日（土曜など）から1日ずつ
+function autoFill(t, list, staff, days) {
+  const open = d => staff.filter(q => !q.off.includes(d)).length;
+  const left = l => days.reduce((n, d) => n + t.roles.reduce((m, r) => m + gapsOf(t, l, d, r).length, 0), 0);
+  let best = null;
+  for (const steps of [[days], days.slice().sort((x, y) => open(x) - open(y)).map(d => [d])]) {
+    const trial = list.map(s => Object.assign({}, s));
+    for (const ds of steps) fillOnce(t, trial, staff, ds);
+    if (!best || left(trial) < left(best)) best = trial;
+  }
+  list.splice(0, list.length, ...best);
+}
+function fillOnce(t, list, staff, days) {
+  for (let n = 0; n < 80; n++) {
+    let pick = null;
+    for (const d of days) for (const role of t.roles) {
+      const gaps = gapsOf(t, list, d, role);
+      for (const h of gaps.filter(x => !gaps.includes(x - 1))) {
+        const o = optionsFor(t, list, staff, d, role, h);
+        if (!o.best) continue;
+        const k = o.direct.length;
+        if (!pick || k < pick.k || (k === pick.k && o.best.score > pick.o.score)) pick = {k, o: o.best};
+      }
+    }
+    if (!pick) break;
+    applyOption(list, pick.o);
   }
 }
 function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
@@ -459,15 +604,8 @@ const weekCost = () => Math.round(shifts().reduce((a, s) => a + costOf(s), 0));
 // その時間（h時〜h+1時）に30分以上いるか
 const covers = (s, h) => Math.min(toMin(s.end), (h + 1) * 60) - Math.max(toMin(s.start), h * 60) >= 30;
 
-try { S = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { S = null; }
+try { localStorage.removeItem('shift-sample-v1'); S = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { S = null; }
 if (!S || !TEMPLATES[S.biz]) S = fresh('cafe');
-// 前の版で残った記録（今週だけ）には、後から足した見本の人と、カレンダー用の見本の週を足す。今いる人と組んである週はそのまま
-if (S.v !== 2) {
-  for (const p of fresh(S.biz).staff) if (!S.staff.some(q => q.id === p.id)) S.staff.push(p);
-  addSampleWeeks(S, TEMPLATES[S.biz], mondayOf(new Date()));
-  S.v = 2;
-  save();
-}
 
 // ---- 画面（管理者／スタッフ）と、時間帯の表の曜日 ----
 // スタッフの画面は、時給・お金・設定を出さない。本番ではスタッフは自分の画面だけを開ける形にする（見本なので切りかえで見られる）
@@ -510,6 +648,7 @@ function render() {
   const alerts = renderAlerts();
   renderCalendar();
   renderTimeline(alerts);
+  renderFill();
   renderGrid(alerts);
   renderCoverage();
   renderPeople();
@@ -529,7 +668,7 @@ function renderTimeline(alerts) {
     b.type = 'button';
     b.dataset.day = d;
     b.setAttribute('aria-pressed', String(d === tlDay));
-    b.onclick = () => { tlDay = d; render(); };
+    b.onclick = () => { tlDay = d; fillSel = null; render(); };
     tabs.appendChild(b);
   }
   const box = document.getElementById('timeline');
@@ -544,15 +683,21 @@ function renderTimeline(alerts) {
   for (let h = o0; h < o1; h++) ht.appendChild(el('div', 'tl-hour', h + '時'));
   head.appendChild(ht);
   box.appendChild(head);
-  const day = shifts().filter(s => s.day === tlDay);
+  const list = shifts(), day = list.filter(s => s.day === tlDay);
   const closed = t.closed.includes(tlDay);
   for (const p of S.staff) {
     const row = el('div', 'tl-row');
     const nm = el('div', 'tl-name', p.name);
+    const left = p.maxDays - daysOf(list, p.id);   // 週の上限まで、あと何日入れるか（余裕のある人が名前の列で見える）
+    nm.appendChild(el('small', 'left' + (left > 0 ? '' : ' cap'), left > 0 ? 'あと' + left + '日' : '上限'));
     nm.appendChild(el('small', '', p.roles.join('・') || '役割なし'));
     row.appendChild(nm);
-    const tr = track(p.off.includes(tlDay) ? 'offwish' : '');
+    const off = p.off.includes(tlDay);
+    const tr = track(off ? 'offwish' : '');
     tr.dataset.staff = p.id;
+    if (!closed && !day.some(x => x.staff === p.id))
+      tr.appendChild(el('span', 'tl-hint', off ? '休みの希望' : left > 0 ? '＋ 押すとシフトを足す' : '週の上限まで入っています'));
+    tr.addEventListener('click', e => { if (!e.target.closest('.tl-bar')) addAt(p, o0 + Math.floor((e.clientX - tr.getBoundingClientRect().left) / col), e); });
     for (const s of day.filter(x => x.staff === p.id)) {
       const bar = el('div', 'tl-bar' + (alerts.ids.has(s.id) ? ' warn' : ''));
       bar.dataset.id = s.id;
@@ -587,6 +732,14 @@ function renderTimeline(alerts) {
       c.title = h + '時：' + have + '人（要る人数 ' + need + '人）';
       c.appendChild(document.createTextNode(String(have)));
       c.appendChild(el('small', '', '/' + need));
+      if (cls === 'short') {   // 赤い時間を押すと、入れる人の候補（埋める窓）
+        c.tabIndex = 0;
+        c.setAttribute('role', 'button');
+        c.setAttribute('aria-label', DAYS[tlDay] + '曜 ' + h + '時の' + role + '：' + have + '人（要る人数 ' + need + '人）。押すと、入れる人の候補が出ます');
+        c.onclick = () => openFill(role, h);
+        c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFill(role, h); } };
+      }
+      if (fillSel && fillSel.week === week && fillSel.day === tlDay && fillSel.role === role && fillSel.h === h) c.classList.add('pick');
       tr.appendChild(c);
     }
     row.appendChild(tr);
@@ -598,6 +751,101 @@ function renderTimeline(alerts) {
   for (let h = o0; h < o1; h++) tt.appendChild(el('div', 'hc', String(day.filter(s => covers(s, h)).length)));
   total.appendChild(tt);
   box.appendChild(total);
+}
+
+// ---- 埋める窓：赤い時間を押すと、すぐ入れる人（延ばす人）・入れ替えれば入れる人・入れない人とその理由。押せば入る ----
+let fillSel = null;   // {week, day, role, h}
+function openFill(role, h, d = tlDay) {
+  tlDay = d;
+  fillSel = {week, day: d, role, h};
+  render();
+  document.getElementById('fill').scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'nearest'});
+}
+function renderFill() {
+  const box = document.getElementById('fill'), f = fillSel;
+  if (!f || f.week !== week || f.day !== tlDay) { box.hidden = true; return; }
+  box.hidden = false;
+  const t = T(), list = shifts(), body = document.getElementById('fillBody');
+  const need = t.closed.includes(f.day) ? 0 : needAt(f.role, f.h);
+  const have = list.filter(s => s.day === f.day && s.role === f.role && covers(s, f.h)).length;
+  document.getElementById('fillTitle').textContent = DAYS[f.day] + '曜 ' + f.h + '時の' + f.role + '：' + have + '人（要る人数 ' + need + '人）';
+  body.textContent = '';
+  if (have >= need) {
+    body.appendChild(el('p', 'done', 'この時間は埋まりました。'));
+    const next = t.roles.flatMap(r => gapsOf(t, list, f.day, r).map(h => [r, h])).sort((a, b) => a[1] - b[1])[0];
+    if (next) {
+      const b = el('button', '', '次の足りない時間へ（' + next[0] + ' ' + next[1] + '時）');
+      b.type = 'button';
+      b.id = 'fillNext';
+      b.onclick = () => openFill(next[0], next[1]);
+      body.appendChild(b);
+    } else body.appendChild(el('p', 'note', DAYS[f.day] + '曜は、どの時間も足りています。'));
+    return;
+  }
+  const o = optionsFor(t, list, S.staff, f.day, f.role, f.h);
+  const fills = x => f.role + 'の足りない時間を ' + x.gain + '時間ぶん埋める・人件費 ' + (x.cost >= 0 ? '+' : '−') + yen(Math.abs(x.cost));
+  // 延ばして休憩が増える時は、人件費が減ることがある（6時間を超えると45分）。そのわけを添える
+  const breakNote = (a, b) => { const x = breakOf(toMin(a.end) - toMin(a.start)), y = breakOf(toMin(b.end) - toMin(b.start));
+    return y > x ? '（' + (y === 45 ? '6時間' : '8時間45分') + 'を超えるので、休憩が' + y + '分になります）' : ''; };
+  const opt = (x, line, sub) => {
+    const b = el('button', 'opt' + (x === o.best ? ' best' : ''));
+    b.type = 'button';
+    b.dataset.kind = x.kind;
+    b.dataset.staff = x.q.id;
+    const head = el('b', '', line);
+    if (x === o.best) head.appendChild(el('span', 'tag', 'いちばん埋まる'));
+    b.append(head, el('small', '', sub));
+    b.onclick = e => { applyOption(shifts(), x, () => 'x' + (++S.seq)); fx('save', e.clientX, e.clientY); save(); render(); };
+    return b;
+  };
+  body.appendChild(el('h3', '', 'すぐ入れる人'));
+  if (o.direct.length) {
+    const g = el('div', 'opts');
+    for (const x of o.direct.slice(0, 4))
+      g.appendChild(x.kind === 'extend'
+        ? opt(x, x.q.name + 'さん　' + short(x.start) + '–' + short(x.end) + (toMin(x.start) <= toMin(x.s.start) && toMin(x.end) >= toMin(x.s.end) ? ' に延ばす' : ' にずらす'),
+          '今は ' + short(x.s.start) + '–' + short(x.s.end) + '。' + fills(x) + breakNote(x.s, x))
+        : opt(x, x.q.name + 'さん　' + short(x.start) + '–' + short(x.end) + ' に入れる', '週あと' + (x.q.maxDays - daysOf(list, x.q.id)) + '日。' + fills(x)));
+    body.appendChild(g);
+  } else body.appendChild(el('p', 'note', 'いません。' + f.role + 'のできる人は、休みの希望か、週の上限か、この日はもう入っています（下の「入れない人」）。'));
+  if (o.swap.length) {
+    body.appendChild(el('h3', '', '入れ替えれば入れる人'));
+    const g = el('div', 'opts'), seen = new Set();
+    for (const x of o.swap) {
+      if (g.children.length >= 4) break;
+      if (seen.has(x.q.id + '>' + x.to.id)) continue;   // 同じ2人の組は1つだけ（替わる人の顔ぶれを見せる）
+      seen.add(x.q.id + '>' + x.to.id);
+      g.appendChild(opt(x, x.q.name + 'さん　' + short(x.start) + '–' + short(x.end) + ' に入れる',
+        'かわりに、' + x.q.name + 'さんの' + DAYS[x.give.day] + '曜（' + short(x.give.start) + '–' + short(x.give.end) + ' ' + x.give.role + '）を' + x.to.name + 'さんに。' + fills(x)));
+    }
+    body.appendChild(g);
+  }
+  if (o.blocked.length) {
+    body.appendChild(el('h3', '', '入れない人'));
+    const ul = el('ul', 'blocked');
+    for (const x of o.blocked) { const li = el('li'); li.append(el('b', '', x.q.name + 'さん'), document.createTextNode('　' + x.why)); ul.appendChild(li); }
+    body.appendChild(ul);
+  }
+  body.appendChild(el('p', 'note', 'ここに出るのは、決まり（できる役割・休みの希望・週の日数と1日の時間の上限）の上で入れる人です。本人の都合は分からないので、声をかけて確かめてから入れてください。'));
+}
+document.getElementById('fillClose').onclick = () => { fillSel = null; render(); };
+// 人の段の空いた所を押して足す：その時間に足りない役割があれば、それを埋める時間で。無ければ、その時間を含む型で
+function addAt(p, h, e) {
+  const t = T(), list = shifts(), d = tlDay;
+  if (t.closed.includes(d) || h < t.open[0] || h >= t.open[1] || list.some(s => s.staff === p.id && s.day === d)) return;
+  let best = null;
+  for (const role of p.roles) {
+    const w = windowFor(t, p, h, gapsOf(t, list, d, role));
+    if (w && (!best || w.score > best.score)) best = Object.assign({role}, w);
+  }
+  if (!best) {
+    const pt = S.patterns.find(x => toMin(x.start) <= h * 60 && toMin(x.end) > h * 60);
+    best = pt ? {role: p.roles[0] || '', start: pt.start, end: pt.end} : {role: p.roles[0] || '', start: hm(h * 60), end: hm(Math.min(t.open[1], h + 4) * 60)};
+  }
+  list.push({id: 'x' + (++S.seq), staff: p.id, day: d, start: best.start, end: best.end, role: best.role});
+  fx('drop', e.clientX, e.clientY);
+  save();
+  render();
 }
 
 // 帯のドラッグ：本体＝時刻を動かす（30分きざみ・別の人の段へ落とせば人も替わる）、右の端＝長さを変える。動かさずに離せば、直す窓
@@ -945,7 +1193,9 @@ function renderCoverage() {
         if (t.closed.includes(d)) cls = 'closed';
         else if (have < need) cls = 'short';
         else if (have > need) cls = 'over';
-        tr.appendChild(el('td', cls, cls === 'closed' ? '' : String(have)));
+        const td = el('td', cls, cls === 'closed' ? '' : String(have));
+        if (cls === 'short') { td.title = DAYS[d] + '曜 ' + h + '時：押すと、入れる人の候補'; td.onclick = () => openFill(role, h, d); }
+        tr.appendChild(td);
       }
       tbl.appendChild(tr);
     }
@@ -1212,7 +1462,7 @@ document.getElementById('importFile').addEventListener('change', e => {
 });
 
 // ---- 週・業態・予算 ----
-function go(k) { week = k; render(); }
+function go(k) { week = k; fillSel = null; render(); }
 document.getElementById('prevWeek').onclick = () => go(shiftDate(week, -7));
 document.getElementById('nextWeek').onclick = () => go(shiftDate(week, 7));
 document.getElementById('thisWeek').onclick = () => go(mondayOf(new Date()));
@@ -1231,6 +1481,7 @@ bizSel.onchange = () => {
   if (!confirm(TEMPLATES[bizSel.value].label + 'の見本に切りかえます。いまの表と人の設定は消えます。よろしいですか？')) { bizSel.value = S.biz; return; }
   S = fresh(bizSel.value);
   week = mondayOf(new Date());
+  fillSel = null;
   save(); render();
 };
 document.getElementById('budget').addEventListener('input', e => {
@@ -1253,7 +1504,7 @@ document.getElementById('me').onchange = e => { me = e.target.value; render(); }
 // ---- 判定と書き出しのための口 ----
 window.SHIFT = {
   state: () => JSON.parse(JSON.stringify({biz: S.biz, staff: S.staff, patterns: S.patterns, shifts: shifts(), week,
-    t: {open: T().open, need: T().need, roles: T().roles}})),
+    t: {open: T().open, need: T().need, roles: T().roles, closed: T().closed}})),
   day: () => tlDay,
   exportCSV,
   importActual,

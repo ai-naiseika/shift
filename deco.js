@@ -181,7 +181,7 @@ function line() {
   if (!L.short.length) return L.day + '曜は、どの時間も足りているよ！';
   const by = {};
   for (const [r, h] of L.short) (by[r] = by[r] || []).push(h);
-  return L.day + '曜は ' + Object.entries(by).slice(0, 2).map(([r, hs]) => r + ' ' + ranges(hs)).join('、') + ' が足りないよ。赤い所に帯を動かしてみてね';
+  return L.day + '曜は ' + Object.entries(by).slice(0, 2).map(([r, hs]) => r + ' ' + ranges(hs)).join('、') + ' が足りないよ。赤い所を押すと、入れる人が出るよ';
 }
 
 // ---- キャラ ----
