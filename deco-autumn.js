@@ -133,7 +133,7 @@ const MIN = `"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP",serif
 DECO.add('autumn', {
   mascot: MASCOT,
   css: `
-body.th-autumn{background:${PAPER};color:${INK};--ink:${INK};--sub:${SUB};--line:#ddd3c0;--accent:${SHU};--short:${SHU};--ok:#3f6a3a;--warn:#8a3a1a;--over:#c9d6e6}
+body.th-autumn{background:${PAPER};color:${INK};--ink:${INK};--sub:${SUB};--line:#ddd3c0;--accent:${SHU};--short:${SHU};--ok:#3f6a3a;--warn:#8a3a1a;--over:#c9d6e6;--sheet:${PAPER}}
 .th-autumn .deco-sky{background:radial-gradient(ellipse 60% 30% at 100% 100%,rgba(28,25,22,.07),transparent 70%),url("${PAPERTILE}") 0 0/240px 240px}
 .th-autumn [data-ri="0"]{--rc:#2f4a6d}.th-autumn [data-ri="1"]{--rc:#8f6418}.th-autumn [data-ri="2"]{--rc:#3f5f3a}.th-autumn [data-ri="-1"]{--rc:#6b665f}
 /* ステージ：一枚の墨絵。四辺は筆の枠 */
@@ -248,7 +248,6 @@ ${icoCss}
 .th-autumn .hc.over small{color:#33476a}
 .th-autumn .hc.none{background:#ede6d6;color:#8a8174}
 .th-autumn .hc.none small{color:#8a8174}
-.th-autumn .tl-total .hc{background:#efe7d6;color:${INK}}
 .th-autumn .card.flash{animation:a-flash 1.4s ease-out}
 @keyframes a-flash{0%{box-shadow:0 0 0 4px rgba(184,58,38,.55)}100%{box-shadow:5px 5px 0 rgba(28,25,22,.06)}}
 /* 週の表・型 */
@@ -265,12 +264,6 @@ ${icoCss}
 .th-autumn .cell.over{outline-color:${SHU};box-shadow:inset 0 0 0 3px rgba(184,58,38,.15)}
 .th-autumn .grid tfoot td{color:${SUB}}
 .th-autumn .ghost{box-shadow:4px 4px 0 rgba(28,25,22,.25)}
-.th-autumn .cov th{color:${SUB}}
-.th-autumn .cov td{border-color:${SHEET}}
-.th-autumn .cov td.ok{background:#cfdcc0}
-.th-autumn .cov td.short{background:${SHU}}
-.th-autumn .cov td.over{background:#c9d6e6}
-.th-autumn .cov td.closed{background:#e6dfd0}
 .th-autumn #alerts li{color:#8a3a1a}
 .th-autumn .none{color:#3f6a3a}
 .th-autumn .person{background:${SHEET};border:1px solid rgba(28,25,22,.28);border-radius:2px}

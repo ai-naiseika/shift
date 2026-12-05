@@ -30,7 +30,7 @@
 <style>
 /* シフト表（見本）── 連載「AI内製化の羅針盤」#45 の見本。店も人も架空。外へ通信しない・記録はこの端末の中だけ。
    ドラッグは pointer で作る（HTML5 のドラッグは指で効かないため）。判定は ../検査_シフト.py */
-:root{--ink:#26303a;--sub:#66707b;--line:#dfe4ea;--bg:#f6f8fa;--card:#fff;--accent:#2a6fb0;--warn:#b4561f;--warnbg:#fff1e6;--ok:#2f8a5c;--short:#c9392f;--over:#8fb8de;--band:#fff8e6}
+:root{--ink:#26303a;--sub:#66707b;--line:#dfe4ea;--bg:#f6f8fa;--card:#fff;--accent:#2a6fb0;--warn:#b4561f;--warnbg:#fff1e6;--ok:#277a50;--short:#c9392f;--over:#8fb8de;--band:#fff8e6}
 *{box-sizing:border-box}
 html{color-scheme:light}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;-webkit-text-size-adjust:100%}
@@ -42,6 +42,52 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;min-height:40px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 12px}
 .band{margin:0 0 12px;padding:10px 12px;border:1px dashed #d9b77a;border-radius:10px;background:var(--band);font-size:13.5px;line-height:1.6}
 .band b{color:#8a5a00}
+/* 使い方の3つ（初めて開いた時だけ。閉じると覚える） */
+.guide{position:relative;padding-right:84px}
+.guide .steps{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 2px;font-weight:700;font-size:14.5px}
+.guide .steps span{white-space:nowrap}
+.guide small{display:block;color:var(--sub);font-size:12px}
+.guide #guideOk{position:absolute;right:8px;top:8px;min-height:34px;font-size:13px}
+.guide[hidden]{display:none}
+/* 週の様子（足りない時間・人件費）と、おまかせで埋める */
+.status.sums{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-top:10px}
+.st{display:flex;flex-direction:column;line-height:1.25}
+.st small{font-size:12.5px;color:var(--sub)}
+.st b{font-size:24px;font-weight:800;white-space:nowrap}
+.st.short b{color:var(--short-ink,var(--short))}
+.st.ok b{color:var(--ok)}
+button.primary{min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--accent-bg,var(--accent));color:#fff;font-weight:800;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+button.primary:disabled{opacity:.45;cursor:default;box-shadow:none}
+.status .go{margin-left:auto}
+.subbar{margin-top:10px;font-size:13px;color:var(--sub)}
+.subbar input,.subbar select{min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px}
+.alerts{margin-top:10px;font-size:13.5px}
+.alerts summary{cursor:pointer;color:var(--warn);font-weight:700;padding:6px 0}
+/* 人手不足のサイン（全員を目いっぱい入れても埋まらない時だけ） */
+.warnbox{margin-top:12px;border:2px solid var(--warn);border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.6}
+.warnbox>b{color:var(--warn);font-size:16px}
+.warnbox p{margin:4px 0}
+.warnbox ul{margin:4px 0;padding-left:1.3em}
+.warnbox[hidden]{display:none}
+.warnbox textarea{display:block;width:100%;margin-top:8px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px;background:transparent;color:inherit}
+.warnbox textarea[hidden]{display:none}
+@media (max-width:640px){
+  .status .go{margin-left:0;width:100%}
+  .tabs{gap:5px}
+  .tabs button{padding:0 8px;font-size:14px}
+}
+.alerts[hidden]{display:none}
+/* 画面の切りかえ（タブ） */
+.tabs{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;font-weight:700;padding:0 14px}
+.tabs button[aria-selected=true]{background:var(--accent-bg,var(--accent));border-color:var(--accent-bg,var(--accent));color:#fff}
+main>section[hidden]{display:none !important}
+/* 知らせの札（おまかせで埋めた後・元に戻す） */
+.toast{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));margin:0 auto;width:max-content;max-width:calc(100% - 24px);z-index:70;display:flex;align-items:center;gap:12px;background:#222a33;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:14px;line-height:1.5}
+.toast small{display:block;color:#c9d2dc;font-size:12px}
+.toast button{flex:none;background:#fff;color:#222a33;border:0;font-weight:700}
+.toast[hidden]{display:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar label{font-size:13px;color:var(--sub)}
@@ -83,19 +129,9 @@ table.grid{border-collapse:separate;border-spacing:0;min-width:760px;width:100%}
 }
 .shift.warn{box-shadow:0 0 0 2px var(--warn)}
 .ghost{position:fixed;z-index:50;pointer-events:none;opacity:.85;transform:translate(-50%,-50%);box-shadow:0 6px 16px rgba(0,0,0,.25)}
-/* 時間帯の人数 */
-.cov{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-.cov table{border-collapse:collapse;font-size:11px}
-.cov th{font-weight:400;color:var(--sub);padding:0 4px 0 0;text-align:right;white-space:nowrap}
-.cov thead th{text-align:center;padding:0}
-.cov td{width:18px;height:18px;text-align:center;border:1px solid #fff}
-.cov td.ok{background:#cfe8da}
-.cov td.short{background:var(--short);color:#fff;font-weight:700}
-.cov td.over{background:var(--over)}
-.cov td.closed{background:#eceff2}
 .legend{font-size:12px;color:var(--sub);margin-top:4px}
 /* 知らせ */
-#alerts{margin:0;padding-left:1.2em}
+#alerts{margin:4px 0 0;padding-left:1.2em}
 #alerts li{margin:3px 0;color:var(--warn)}
 .none{color:var(--ok)}
 /* 人の設定 */
@@ -114,6 +150,7 @@ table.grid{border-collapse:separate;border-spacing:0;min-width:760px;width:100%}
 #editor{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.12);padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
 #editor[hidden]{display:none}
 #editor .bar input,#editor .bar select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 6px}
+#editor .absentbar{margin-top:8px}
 footer{margin-top:20px;color:var(--sub);font-size:12px;line-height:1.7}
 footer a{color:var(--accent)}
 /* 画面の切りかえ（管理者／スタッフ） */
@@ -155,33 +192,39 @@ body:not(.staff) .staff-only{display:none !important}
 .tl-count .tl-track{height:auto;display:flex;background:none}
 .hc{flex:none;width:var(--col);text-align:center;padding:5px 0;font-weight:700;border-left:1px solid #fff;background:#cfe8da}
 .hc small{font-weight:400;font-size:10.5px;color:#46505a}
-.hc.short{background:var(--short);color:#fff}
-.hc.short small{color:#fff}
+.hc.short{background:var(--short);color:#fff;font-size:14px}
+.hc.short small{color:#fff;font-size:10.5px;margin-right:1px}
 .hc.over{background:var(--over)}
 .hc.none{background:#eceff2;color:#9aa3ad}
-.tl-total .hc{background:#eef2f6}
-/* 足りない時間を埋める窓（赤い時間を押すと開く）と、余裕の見える名前の列・空いた段 */
+/* 足りない時間を埋める窓（赤い時間を押すと、画面の下から出る）と、余裕の見える名前の列・空いた段 */
 .hc.short{cursor:pointer}
 .hc.pick{outline:3px solid var(--ink);outline-offset:-3px}
-.cov td.short{cursor:pointer}
 .tl-name small.left{display:inline;margin-left:5px;color:var(--ok);font-weight:700;white-space:nowrap}
 .tl-name small.left.cap{color:var(--sub);font-weight:400}
 .tl-track[data-staff]{cursor:copy}
 .tl-hint{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:11.5px;color:var(--sub);pointer-events:none;white-space:nowrap}
-.fill{margin-top:10px;border:2px solid var(--short);border-radius:12px;padding:10px 12px}
-.fill-head{display:flex;align-items:center;gap:8px}
-.fill-head b{flex:1;font-size:15px}
-.fill h3{margin:12px 0 6px;font-size:13.5px}
-.fill .opts{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
-.fill .opt{display:block;text-align:left;height:auto;padding:7px 10px;line-height:1.4}
-.fill .opt b{display:block;font-size:14px}
-.fill .opt small{display:block;color:var(--sub);font-size:12px}
+.daytabs .nb{display:inline-block;min-width:20px;height:20px;line-height:20px;margin-left:5px;border-radius:999px;background:var(--short-bg,var(--short));color:#fff;font-style:normal;font-size:12px;font-weight:800;text-align:center;padding:0 5px;vertical-align:1px}
+.fill{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:760px;max-height:min(60vh,560px);overflow:auto;overscroll-behavior:contain;z-index:45;
+  background:var(--sheet,#fff);border:2px solid var(--accent);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25);padding:0 14px calc(14px + env(safe-area-inset-bottom))}
+.fill[hidden]{display:none}
+body.sheet-open main{padding-bottom:62vh}
+.fill-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;padding:12px 0 8px;background:var(--sheet,#fff)}
+.fill-head b{flex:1;font-size:17px}
+.fill h3{margin:10px 0 6px;font-size:13.5px;color:var(--sub)}
+.fill .opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.fill .opt{display:block;text-align:left;height:auto;padding:9px 12px;line-height:1.4;border-radius:12px}
+.fill .opt b{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:16px}
+.fill .opt .act{font-size:14px;font-weight:700;color:var(--accent)}
+.fill .opt small{display:block;color:var(--sub);font-size:12.5px;margin-top:2px}
 .fill .opt.best{border:2px solid var(--accent)}
-.fill .tag{display:inline-block;white-space:nowrap;margin-left:8px;color:var(--accent);font-size:12px;font-weight:800}
-.fill .blocked{margin:0;padding-left:1.2em;font-size:13px;line-height:1.6}
+.fill .tag{white-space:nowrap;border-radius:999px;background:var(--accent-bg,var(--accent));color:#fff;font-size:11.5px;font-weight:800;padding:1px 8px}
+.fill details{margin-top:12px;font-size:13px}
+.fill summary{cursor:pointer;color:var(--sub);font-weight:700;padding:6px 0}
+.fill .blocked{margin:2px 0 0;padding-left:1.2em;font-size:13px;line-height:1.6}
 .fill .blocked b{font-weight:700;margin-right:2px}
 .fill .note{font-size:12.5px;color:var(--sub);margin:10px 0 0}
-.fill .done{color:var(--ok);font-weight:700;margin:6px 0 8px}
+.fill .done{color:var(--ok);font-weight:800;font-size:17px;margin:4px 0 10px}
+.fill .doneBar{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:640px){
   #timeline{--col:44px}
   .tl-name{width:84px;font-size:12px}
@@ -227,27 +270,43 @@ body:not(.staff) .staff-only{display:none !important}
     <button type="button" id="viewManager">管理者の画面</button>
     <button type="button" id="viewStaff">スタッフの画面</button>
   </div>
-  <p class="band mgr"><b>これは見本です。</b>店も人も架空です。「時間帯の表」で、その日に誰が何時にいて、時間ごとに何人いるかが見えます。<b>赤い時間を押すと、入れる人の候補が出ます。</b>人の段の空いた所を押すとシフトを足せて、帯はドラッグで時刻を動かせます。「週の表」へは、シフトの型をドラッグしても置けます（スマホは指で）。記録はこの端末の中だけに残ります。</p>
-  <p class="band staff-only"><b>これは見本です。</b>スタッフが見る画面です。自分がいつ働くか、その時間に何をするかだけが出ます。お金のことや細かい設定は、管理者の画面にだけあります。本番では、スタッフは自分の画面だけを開けるようにします。</p>
+  <p class="band guide mgr" id="guide"><b>使い方は、3つだけ。</b><span class="steps"><span>① シフトは、おまかせで全部埋まる</span><span>② 急な休みは、帯を押して「急な休み」に</span><span>③ 赤くなった所を押すと、代わりの人が出る</span></span><small>見本です（店も人も架空）。おまかせは、3週先の「まだ」の週で試せます。記録はこの端末の中だけに残ります。</small><button type="button" id="guideOk">わかった</button></p>
+  <p class="band staff-only"><b>見本です。</b>スタッフには、自分がいつ働くかと、その時間にやることだけが出ます。<small>お金や設定は出しません。本番では、スタッフは自分の画面だけを開けるようにします。</small></p>
 
-  <section class="card">
-    <div class="bar mgr">
-      <label for="biz">業態</label>
-      <select id="biz"></select>
-      <button type="button" id="copyWeek">前の週を写す</button>
-    </div>
+  <section class="card" id="weekCard">
     <div class="bar weeknav">
       <button type="button" id="prevWeek" aria-label="前の週">‹</button>
       <span class="week" id="weekText"></span>
       <button type="button" id="nextWeek" aria-label="次の週">›</button>
       <button type="button" id="thisWeek">今週へ</button>
     </div>
-    <div class="sums mgr">
-      <span>週の人件費 <span class="big" id="costWeek"></span></span>
-      <span><label for="budget">週の予算（円）</label> <input type="number" id="budget" min="0" step="1000" inputmode="numeric"></span>
-      <span id="budgetDiff"></span>
+    <div class="status sums mgr">
+      <span class="st" id="stShort"></span>
+      <span class="st"><small>週の人件費</small><b class="big" id="costWeek"></b><small id="budgetDiff"></small></span>
+      <button type="button" class="primary go" id="autoFill">おまかせで埋める</button>
     </div>
+    <div class="bar subbar mgr">
+      <label>週の予算 <input type="number" id="budget" min="0" step="1000" inputmode="numeric"> 円</label>
+      <label>見本の業態 <select id="biz"></select></label>
+    </div>
+    <div class="warnbox mgr" id="shortWarn" hidden>
+      <b>人手が足りていません</b>
+      <p id="warnText"></p>
+      <ul><li>お客さまを待たせて、店の評価が下がる</li><li>売れるはずの時間を逃す</li><li>急ぎや疲れが、けがや食品衛生の事故につながる</li></ul>
+      <p>その週だけの問題ではなく、人手不足のサインです。早めに会社へ伝えましょう。</p>
+      <button type="button" id="reportBtn">会社への報告文をつくる</button>
+      <textarea id="reportText" readonly hidden rows="7"></textarea>
+    </div>
+    <details class="alerts mgr" id="alertBox"><summary id="alertSum"></summary><ul id="alerts"></ul></details>
   </section>
+
+  <nav class="tabs mgr" id="tabs" role="tablist" aria-label="表の切りかえ">
+    <button type="button" role="tab" data-tab="day">日ごと</button>
+    <button type="button" role="tab" data-tab="cal">カレンダー</button>
+    <button type="button" role="tab" data-tab="grid">週の表</button>
+    <button type="button" role="tab" data-tab="people">人の設定</button>
+    <button type="button" role="tab" data-tab="csv">勤怠</button>
+  </nav>
 
   <section class="card staff-only" id="staffView">
     <div class="bar">
@@ -259,8 +318,15 @@ body:not(.staff) .staff-only{display:none !important}
     <p class="legend">シフトを変えたい時・休みたい時は、早めに管理者に伝えてください。</p>
   </section>
 
-  <section class="card mgr" id="calCard">
-    <h2 data-ico="cal">月のカレンダー（日を押すと、その日の時間帯の表へ）</h2>
+  <section class="card mgr" id="tlCard" data-tab="day">
+    <div class="tlhead"><h2 data-ico="time">時間帯の表（日ごと）</h2><button type="button" id="toCal" hidden>‹ カレンダーへ</button></div>
+    <div class="daytabs" id="dayTabs"></div>
+    <div class="tlwrap"><div id="timeline"></div></div>
+    <p class="legend">赤い所の数字＝あと何人。帯はドラッグで動かせます（右の端で長さ）。空いた段を押すと、シフトを足せます。</p>
+  </section>
+
+  <section class="card mgr" id="calCard" data-tab="cal">
+    <h2 data-ico="cal">月のカレンダー</h2>
     <div class="bar calnav">
       <button type="button" id="prevMonth" aria-label="前の月">‹</button>
       <span class="month" id="monthText"></span>
@@ -268,44 +334,23 @@ body:not(.staff) .staff-only{display:none !important}
       <button type="button" id="thisMonth">今月へ</button>
     </div>
     <div class="cal" id="cal"></div>
-    <p class="legend">下の帯＝その日の時間ごとの様子（赤＝足りない時間・緑＝足りている・灰＝休業や要る人数の無い時間）。「まだ」はシフトを組んでいない週です。</p>
+    <p class="legend">日を押すと、その日の表が開きます。下の帯は時間ごとの様子（赤＝足りない・緑＝足りている・灰＝休み）。「まだ」は、組んでいない週です。</p>
   </section>
 
-  <section class="card mgr" id="tlCard">
-    <div class="tlhead"><h2 data-ico="time">時間帯の表（日ごと）</h2><button type="button" id="toCal">‹ カレンダーへ</button></div>
-    <div class="daytabs" id="dayTabs"></div>
-    <div class="tlwrap"><div id="timeline"></div></div>
-    <div id="fill" class="fill" hidden aria-live="polite">
-      <div class="fill-head"><b id="fillTitle"></b><button type="button" id="fillClose">閉じる</button></div>
-      <div id="fillBody"></div>
-    </div>
-    <p class="legend">下の段＝役割ごとの「その時間にいる人数／要る人数」。赤＝足りない（押すと、入れる人の候補）。帯＝その人のシフト（ドラッグで時刻を動かす・右の端を引いて長さを変える・押すと直す）。人の段の空いた所を押すと、シフトを足せます。名前の下の「あと◯日」＝週の上限まで、あと何日入れるか。</p>
-  </section>
-
-  <section class="card mgr">
-    <h2 data-ico="grid">週の表（シフトの型をドラッグして置く）</h2>
+  <section class="card mgr" data-tab="grid">
+    <h2 data-ico="grid">週の表</h2>
+    <div class="bar"><span class="legend">シフトの型を、マスへドラッグして置けます（スマホは指で）。</span><button type="button" id="copyWeek">前の週を写す</button></div>
     <div class="palette" id="palette"></div>
     <div class="gridwrap"><table class="grid" id="grid"></table></div>
   </section>
 
-  <section class="card mgr">
-    <h2 data-ico="bell">知らせ</h2>
-    <ul id="alerts"></ul>
-  </section>
-
-  <section class="card mgr">
-    <h2 data-ico="chart">曜日ごとの人数（役割ごと）</h2>
-    <div class="cov" id="coverage"></div>
-    <p class="legend">数字＝その時間にいる人数。赤＝要る人数に足りない／緑＝足りている／青＝多い。赤い所を押すと、時間帯の表で入れる人の候補が出ます。要る人数は業態のひな形です。</p>
-  </section>
-
-  <section class="card mgr">
+  <section class="card mgr" data-tab="people">
     <h2 data-ico="people">人の設定（時給・勤務形態・役割）</h2>
     <div class="people" id="people"></div>
     <p><button type="button" id="addPerson">人を足す</button></p>
   </section>
 
-  <section class="card mgr">
+  <section class="card mgr" data-tab="csv">
     <h2 data-ico="link">勤怠とつなぐ（CSV）</h2>
     <p>この週のシフトを CSV で書き出して、勤怠の仕組みに読みこめます。打刻の実績（同じ列の CSV）を読みこむと、予定との差を人ごとに出します。</p>
     <div class="bar">
@@ -334,7 +379,16 @@ body:not(.staff) .staff-only{display:none !important}
     <button type="button" id="edDelete">消す</button>
     <button type="button" id="edClose">閉じる</button>
   </div>
+  <div class="bar absentbar">
+    <button type="button" class="primary" id="edAbsent">急な休み（代わりを探す）</button>
+  </div>
 </div>
+
+<div id="fill" class="fill" hidden role="dialog" aria-labelledby="fillTitle">
+  <div class="fill-head"><b id="fillTitle"></b><button type="button" id="fillClose">閉じる</button></div>
+  <div id="fillBody" aria-live="polite"></div>
+</div>
+<div id="toast" class="toast" hidden role="status"><span id="toastText"></span><button type="button" id="undoBtn">元に戻す</button></div>
 
 <script>
 'use strict';
@@ -362,7 +416,7 @@ const TEMPLATES = {
       ['S01', 5, 3, 'キッチン'], ['S03', 5, 0, 'ホール']],
     tasks: {'ホール': [['08:00', '開店準備（テーブルを拭く・メニューを並べる）'], ['11:30', 'ランチの前に、カトラリーとおしぼりを補充'], ['12:00', 'ランチのピーク：案内と片付け（2人で）'], ['15:00', 'テラス席とトイレの掃除'], ['19:30', '閉店の片付け・レジ締め']],
       'キッチン': [['09:00', '仕込み（サラダ・スープ）'], ['11:00', 'ランチの準備'], ['14:00', '洗い物と在庫の確認'], ['18:00', '明日の仕込みのメモ'], ['19:45', '火の元と冷蔵庫の確認']]},
-    budget: 170000},
+    budget: 200000},
   zakka: {label: '雑貨店', open: [10, 20], closed: [6], roles: ['レジ', '品出し'],
     color: {'レジ': '#2a6fb0', '品出し': '#2f8a5c'},
     need: {'レジ': [[10, 20, 1], [12, 15, 2]], '品出し': [[10, 13, 1]]},
@@ -379,7 +433,7 @@ const TEMPLATES = {
       ['A01', 4, 2, 'レジ'], ['A04', 4, 0, '品出し'], ['A02', 5, 3, 'レジ'], ['A04', 5, 1, 'レジ']],
     tasks: {'レジ': [['10:00', 'レジを開ける（つり銭の確認）'], ['12:00', '昼のピーク：レジ2台で'], ['17:00', 'ラッピングの資材を補充'], ['19:30', 'レジ締め']],
       '品出し': [['10:00', '入荷の検品'], ['11:00', '棚の補充と値札'], ['13:00', '売り場の手直し'], ['15:00', '在庫の数を確認']]},
-    budget: 120000},
+    budget: 145000},
   day: {label: 'デイサービス', open: [8, 18], closed: [5, 6], roles: ['介護', '送迎', '看護'],
     color: {'介護': '#2a6fb0', '送迎': '#7a5cb0', '看護': '#2f8a5c'},
     need: {'介護': [[9, 16, 2]], '送迎': [[8, 10, 1], [16, 18, 1]], '看護': [[9, 16, 1]]},
@@ -398,7 +452,7 @@ const TEMPLATES = {
     tasks: {'介護': [['09:00', '朝の健康チェック'], ['10:00', '体操・レクリエーション'], ['12:00', '昼食の介助'], ['14:00', '入浴の介助'], ['16:00', '帰りの準備']],
       '送迎': [['08:00', '迎えの送迎（ルート表を確認）'], ['16:00', '帰りの送迎'], ['17:30', '車の点検と給油の記録']],
       '看護': [['09:00', 'バイタルの確認'], ['12:30', '服薬の確認'], ['15:00', '記録の記入']]},
-    budget: 200000}
+    budget: 230000}
 };
 
 // ---- 日付 ----
@@ -417,8 +471,9 @@ const hours = m => (m % 60 ? (m / 60).toFixed(2).replace(/0+$/, '').replace(/\.$
 const short = t => t.replace(/^0/, '');
 
 // ---- 記録（この端末の中だけ）----
-// 見本の月を作り直した時（2026-12-04：組み終わりのはずの週に、足りない土曜が残っていた）に、記録の名前を変えた。前の記録は消す
-const STORE = 'shift-sample-v2';
+// 見本の中身を作り直した時に、記録の名前を変えた。前の記録は消す
+// （2026-12-04：組み終わりのはずの週に足りない土曜が残っていた／12-05：埋めきった週が予算を超えていたので、見本の予算を上げた）
+const STORE = 'shift-sample-v4';
 let S = null;
 function fresh(biz) {
   const t = TEMPLATES[biz];
@@ -427,24 +482,21 @@ function fresh(biz) {
     staff: t.staff.map(([id, name, type, wage, dependent, cap, maxDays, maxHours, roles, off]) =>
       ({id, name, type, wage, dependent, cap, maxDays, maxHours, roles: roles.slice(), off: off.slice()})),
     patterns: t.patterns.map(([name, start, end], i) => ({id: 'p' + i, name, start, end})),
-    weeks: {}, budget: {}, seq: 0
+    weeks: {}, budget: {}, absent: {}, seq: 0
   };
   addSampleWeeks(st, t, mondayOf(new Date()));
   return st;
 }
-// 見本の月（カレンダーに様子の違う日が並ぶように）：先週までは組み終わり・今週はひな形どおり・来週は組みかけ・再来週は前半だけ。その先はまだ。
-// 組み終わりの週は、今週のひな形を、時間帯の表の「この時間を埋める」と同じ考え方で埋めた物（土曜は入れ替えが要る）
-const SAMPLE_WEEKS = [[-4, 'done'], [-3, 'done'], [-2, 'done'], [-1, 'done'], [0, 'base'], [1, 'draft'], [2, 'half']];
+// 見本の月：4週前から再来週までは、人を目いっぱい使って、足りない時間の無い週（シフト表はそれが普通の姿。2026-12-05 本人
+// 「足りない日が入ること自体おかしな話。リソースをめいいっぱい使って、足りないところが無いようにするのがデフォルト」）。その先は「まだ」。
+// 中身は、ひな形を、時間帯の表の「この時間を埋める」と同じ考え方で埋めた物（組むのは1回だけ）。赤が出るのは、急な休みなどの時だけ
+const SAMPLE_WEEKS = [-4, -3, -2, -1, 0, 1, 2];
 function addSampleWeeks(st, t, wk) {
-  const base = () => t.week.map(([staff, day, p, role]) => ({staff, day, start: t.patterns[p][1], end: t.patterns[p][2], role}));
-  const done = base();
-  autoFill(t, done, st.staff, [0, 1, 2, 3, 4, 5, 6]);   // 組み終わりの4週は同じ中身（組むのは1回だけ）
-  for (const [off, kind] of SAMPLE_WEEKS) {
+  const done = t.week.map(([staff, day, p, role]) => ({staff, day, start: t.patterns[p][1], end: t.patterns[p][2], role}));
+  autoFill(t, done, st.staff, [0, 1, 2, 3, 4, 5, 6]);
+  for (const off of SAMPLE_WEEKS) {
     const k = shiftDate(wk, off * 7);
-    let list = kind === 'done' ? done : base();
-    if (kind === 'draft') autoFill(t, list, st.staff, [0, 1, 2]);
-    if (kind === 'half') list = list.filter(s => s.day < 4);
-    st.weeks[k] = list.map(s => Object.assign({id: 'x' + (++st.seq)}, s));
+    st.weeks[k] = done.map(s => Object.assign({id: 'x' + (++st.seq)}, s));
     st.budget[k] = t.budget;
   }
 }
@@ -517,7 +569,7 @@ function stretchFor(t, list, q, s, h, gaps) {
   return win(best);
 }
 const costOfIn = (q, start, end) => paid({start, end}) / 60 * q.wage;
-function optionsFor(t, list, staff, d, role, h) {
+function optionsFor(t, list, staff, d, role, h, absent = []) {
   const gaps = gapsOf(t, list, d, role), direct = [], swap = [], blocked = [];
   const days = new Map(), on = new Map();
   for (const s of list) {
@@ -528,6 +580,7 @@ function optionsFor(t, list, staff, d, role, h) {
   const used = id => days.has(id) ? days.get(id).size : 0;
   for (const q of staff) {
     const mine = on.get(q.id + ':' + d);
+    if (absent.some(([x, y]) => x === q.id && y === d)) { blocked.push({q, why: 'この日は急な休み'}); continue; }
     if (!q.roles.includes(role)) { blocked.push({q, why: role + 'はできる役割に無い'}); continue; }
     if (q.off.includes(d)) { blocked.push({q, why: DAYS[d] + '曜は休みの希望'}); continue; }
     if (mine) {
@@ -565,24 +618,24 @@ function applyOption(list, o, newId) {
 }
 // 足りない時間を、いちばん埋まる手から順に埋めていく。2つの順で試して、残りの少ない方を取る：
 // 週の中で入れる人の少ない時間から／入れる人の少ない曜日（土曜など）から1日ずつ
-function autoFill(t, list, staff, days) {
+function autoFill(t, list, staff, days, absent = []) {
   const open = d => staff.filter(q => !q.off.includes(d)).length;
   const left = l => days.reduce((n, d) => n + t.roles.reduce((m, r) => m + gapsOf(t, l, d, r).length, 0), 0);
   let best = null;
   for (const steps of [[days], days.slice().sort((x, y) => open(x) - open(y)).map(d => [d])]) {
     const trial = list.map(s => Object.assign({}, s));
-    for (const ds of steps) fillOnce(t, trial, staff, ds);
+    for (const ds of steps) fillOnce(t, trial, staff, ds, absent);
     if (!best || left(trial) < left(best)) best = trial;
   }
   list.splice(0, list.length, ...best);
 }
-function fillOnce(t, list, staff, days) {
+function fillOnce(t, list, staff, days, absent) {
   for (let n = 0; n < 80; n++) {
     let pick = null;
     for (const d of days) for (const role of t.roles) {
       const gaps = gapsOf(t, list, d, role);
       for (const h of gaps.filter(x => !gaps.includes(x - 1))) {
-        const o = optionsFor(t, list, staff, d, role, h);
+        const o = optionsFor(t, list, staff, d, role, h, absent);
         if (!o.best) continue;
         const k = o.direct.length;
         if (!pick || k < pick.k || (k === pick.k && o.best.score > pick.o.score)) pick = {k, o: o.best};
@@ -593,6 +646,9 @@ function fillOnce(t, list, staff, days) {
   }
 }
 function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+// 急な休み：その週・その曜日に休む人（代わりの候補にも、おまかせにも入れない）。S.absent[週] = [[人, 曜日], …]
+const absentList = () => S.absent[week] || [];
+const absentOn = (id, d) => absentList().some(([x, y]) => x === id && y === d);
 
 let week = mondayOf(new Date());
 const T = () => TEMPLATES[S.biz];
@@ -604,14 +660,18 @@ const weekCost = () => Math.round(shifts().reduce((a, s) => a + costOf(s), 0));
 // その時間（h時〜h+1時）に30分以上いるか
 const covers = (s, h) => Math.min(toMin(s.end), (h + 1) * 60) - Math.max(toMin(s.start), h * 60) >= 30;
 
-try { localStorage.removeItem('shift-sample-v1'); S = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { S = null; }
+try { localStorage.removeItem('shift-sample-v1'); localStorage.removeItem('shift-sample-v2'); localStorage.removeItem('shift-sample-v3'); S = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { S = null; }
 if (!S || !TEMPLATES[S.biz]) S = fresh('cafe');
+S.absent = S.absent || {};
 
 // ---- 画面（管理者／スタッフ）と、時間帯の表の曜日 ----
 // スタッフの画面は、時給・お金・設定を出さない。本番ではスタッフは自分の画面だけを開ける形にする（見本なので切りかえで見られる）
 const params = new URLSearchParams(location.search);
 let mode = params.get('view') === 'staff' ? 'staff' : 'manager';
 let me = params.get('me') || '';
+// 管理者の表はタブで1つずつ出す（全部を縦に積むと、何から見ればいいか分からない）。?tab=cal などで開ける
+const TABS = ['day', 'cal', 'grid', 'people', 'csv'];
+let tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'day';
 let tlDay = (new Date().getDay() + 6) % 7;
 
 // ---- 部品（字は textContent で入れる）----
@@ -638,22 +698,34 @@ function render() {
   if (budget === undefined || budget === null || budget === '') { diff.textContent = '予算を入れると、差を出します'; diff.className = ''; }
   else {
     const d = budget - cost;
-    diff.textContent = d >= 0 ? '予算まで ' + yen(d) + '（予算内）' : '予算を ' + yen(-d).replace(/^/, '−') + ' 超えています';
+    diff.textContent = d >= 0 ? '予算まで ' + yen(d) + '（予算内）' : '予算を ' + yen(-d) + ' 超えています';
     diff.className = d >= 0 ? 'in' : 'over';
   }
+  const n = shortCells().length, st = document.getElementById('stShort');
+  st.className = 'st ' + (n ? 'short' : 'ok');
+  st.textContent = '';
+  st.append(el('small', '', n ? '人が足りない時間' : 'この週は'), el('b', '', n ? 'のべ ' + n + '時間' : '足りています'));
+  document.getElementById('autoFill').disabled = !n;
   document.body.classList.toggle('staff', mode === 'staff');
   document.getElementById('viewManager').setAttribute('aria-pressed', String(mode === 'manager'));
   document.getElementById('viewStaff').setAttribute('aria-pressed', String(mode === 'staff'));
+  document.body.dataset.tab = tab;
+  for (const b of document.querySelectorAll('#tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+  for (const s of document.querySelectorAll('main>section[data-tab]')) s.hidden = s.dataset.tab !== tab;
+  const tc = document.getElementById('toCal');
+  tc.hidden = !layers.includes('drill');
+  tc.textContent = drillFrom === 'grid' ? '‹ 週の表へ' : '‹ カレンダーへ';
   renderPalette();
   const alerts = renderAlerts();
   renderCalendar();
   renderTimeline(alerts);
   renderFill();
   renderGrid(alerts);
-  renderCoverage();
   renderPeople();
   renderStaff();
   noteShort();
+  clearTimeout(warnTimer);   // 埋めてみる計算は重いので、描いた後に回す（足りない時間がある時だけ）
+  warnTimer = setTimeout(renderWarn, 0);
   if (window.DECO) window.DECO.update();
 }
 
@@ -662,13 +734,17 @@ function renderTimeline(alerts) {
   const t = T();
   const tabs = document.getElementById('dayTabs');
   tabs.textContent = '';
+  const cells = shortCells();
   for (let d = 0; d < 7; d++) {
     const dt = dateOf(shiftDate(week, d));
     const b = el('button', '', DAYS[d] + ' ' + (dt.getMonth() + 1) + '/' + dt.getDate());
     b.type = 'button';
     b.dataset.day = d;
     b.setAttribute('aria-pressed', String(d === tlDay));
-    b.onclick = () => { tlDay = d; fillSel = null; render(); };
+    const k = cells.filter(c => c[0] === d).length;   // その日の足りない時間（のべ）。どの日を開けばいいかが、曜日の札で分かる
+    if (k) b.appendChild(el('i', 'nb', String(k)));
+    b.setAttribute('aria-label', DAYS[d] + '曜 ' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日' + (k ? '・足りない時間 のべ' + k + '時間' : ''));
+    b.onclick = () => { tlDay = d; closeSheet(); render(); };
     tabs.appendChild(b);
   }
   const box = document.getElementById('timeline');
@@ -696,7 +772,7 @@ function renderTimeline(alerts) {
     const tr = track(off ? 'offwish' : '');
     tr.dataset.staff = p.id;
     if (!closed && !day.some(x => x.staff === p.id))
-      tr.appendChild(el('span', 'tl-hint', off ? '休みの希望' : left > 0 ? '＋ 押すとシフトを足す' : '週の上限まで入っています'));
+      tr.appendChild(el('span', 'tl-hint', absentOn(p.id, tlDay) ? '急な休み' : off ? '休みの希望' : left > 0 ? '押すと、シフトを足せます' : '週の上限まで入っています'));
     tr.addEventListener('click', e => { if (!e.target.closest('.tl-bar')) addAt(p, o0 + Math.floor((e.clientX - tr.getBoundingClientRect().left) / col), e); });
     for (const s of day.filter(x => x.staff === p.id)) {
       const bar = el('div', 'tl-bar' + (alerts.ids.has(s.id) ? ' warn' : ''));
@@ -730,12 +806,13 @@ function renderTimeline(alerts) {
       c.dataset.role = role;
       c.dataset.hour = h;
       c.title = h + '時：' + have + '人（要る人数 ' + need + '人）';
-      c.appendChild(document.createTextNode(String(have)));
-      c.appendChild(el('small', '', '/' + need));
+      // 足りない所は「あと何人」（1/2 の分数は、読み方を知らないと読めない）。足りている所は、いる人数
+      if (cls === 'short') c.append(el('small', '', 'あと'), document.createTextNode(String(need - have)));
+      else if (cls !== 'none' || have) c.textContent = String(have);
       if (cls === 'short') {   // 赤い時間を押すと、入れる人の候補（埋める窓）
         c.tabIndex = 0;
         c.setAttribute('role', 'button');
-        c.setAttribute('aria-label', DAYS[tlDay] + '曜 ' + h + '時の' + role + '：' + have + '人（要る人数 ' + need + '人）。押すと、入れる人の候補が出ます');
+        c.setAttribute('aria-label', DAYS[tlDay] + '曜 ' + h + '時の' + role + '：あと' + (need - have) + '人（いる人 ' + have + '人・要る人数 ' + need + '人）。押すと、入れる人が出ます');
         c.onclick = () => openFill(role, h);
         c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFill(role, h); } };
       }
@@ -745,94 +822,183 @@ function renderTimeline(alerts) {
     row.appendChild(tr);
     box.appendChild(row);
   }
-  const total = el('div', 'tl-row tl-count tl-total');
-  total.appendChild(el('div', 'tl-name', '合計の人数'));
-  const tt = track();
-  for (let h = o0; h < o1; h++) tt.appendChild(el('div', 'hc', String(day.filter(s => covers(s, h)).length)));
-  total.appendChild(tt);
-  box.appendChild(total);
+}
+// ---- 人手不足のサイン：おまかせと同じ考え方で全員を目いっぱい入れても、まだ足りない時間 ----
+// シフト表は、足りない所が無いのが普通の姿。それでも埋まらないのは、その週の組み方ではなく人手が足りないということ。
+// 店の評価・売り逃し・けがや食品衛生の事故につながるので、会社へ伝える文まで作る（2026-12-05 本人）
+let chronic = {key: '', left: []}, warnTimer = 0;
+function unfillable() {
+  const t = T(), key = S.biz + week + JSON.stringify(shifts()) + JSON.stringify(S.staff) + JSON.stringify(absentList());
+  if (chronic.key !== key) {
+    const trial = shifts().map(s => Object.assign({}, s));
+    autoFill(t, trial, S.staff, [0, 1, 2, 3, 4, 5, 6].filter(d => !t.closed.includes(d)), absentList());
+    chronic = {key, left: shortCells(trial)};
+  }
+  return chronic.left;
+}
+// [曜日, 役割, 時] の並びを「土曜 12〜20時 ホール」のまとまりに
+function spans(cells) {
+  const out = [];
+  for (const [d, role, h] of cells.slice().sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]) || a[2] - b[2])) {
+    const last = out[out.length - 1];
+    if (last && last.d === d && last.role === role && last.z === h) last.z = h + 1;
+    else out.push({d, role, a: h, z: h + 1});
+  }
+  return out.map(x => DAYS[x.d] + '曜 ' + x.a + '〜' + x.z + '時 ' + x.role);
+}
+function renderWarn() {
+  const left = mode === 'manager' && shortCells().length ? unfillable() : [];
+  const box = document.getElementById('shortWarn');
+  box.hidden = !left.length;
+  if (!left.length) { document.getElementById('reportText').hidden = true; return; }
+  const sp = spans(left);
+  document.getElementById('warnText').textContent = '全員を目いっぱい入れても、のべ' + left.length + '時間 足りません（' + sp.slice(0, 2).join('・') + (sp.length > 2 ? ' ほか' : '') + '）。';
+}
+function reportText() {
+  const left = unfillable(), a = dateOf(week), b = dateOf(shiftDate(week, 6));
+  return '【人手不足のご報告】' + T().label + '　' + (a.getMonth() + 1) + '/' + a.getDate() + '〜' + (b.getMonth() + 1) + '/' + b.getDate() + '\n' +
+    '全員が働ける日と時間をすべて使っても、のべ' + left.length + '時間、必要な人数に足りません。\n' +
+    '足りない時間：' + spans(left).join('、') + '\n' +
+    'このままでは、お客さまをお待たせして店の評価が下がる、売れるはずの時間を逃す、急ぎや疲れによるけがや食品衛生の事故につながる、といったおそれがあります。\n' +
+    '人の採用や、営業時間・役割の見直しについて、ご相談させてください。';
+}
+document.getElementById('reportBtn').onclick = () => {
+  const ta = document.getElementById('reportText');
+  ta.value = reportText();
+  ta.hidden = false;
+  ta.style.height = 'auto';
+  ta.style.height = ta.scrollHeight + 4 + 'px';   // 報告文が全部見える高さに
+  ta.select();
+  const done = () => { ta.setSelectionRange(0, 0); ta.blur(); toast(['報告文をコピーしました', 'メールやチャットに貼って、会社へ送ってください'], false); };
+  try { navigator.clipboard.writeText(ta.value).then(done, () => { try { document.execCommand('copy'); done(); } catch (e) {} }); }
+  catch (e) { try { document.execCommand('copy'); done(); } catch (err) {} }
+};
+// その週の足りない時間 [曜日, 役割, 時]（休業日は除く）。上の「のべ◯時間」・曜日の札・おまかせの結果に使う
+function shortCells(list = shifts()) {
+  const t = T(), out = [];
+  for (let d = 0; d < 7; d++) {
+    if (t.closed.includes(d)) continue;
+    const day = list.filter(s => s.day === d);
+    for (const role of t.roles) for (let h = t.open[0]; h < t.open[1]; h++)
+      if (day.filter(s => s.role === role && covers(s, h)).length < needOf(t, role, h)) out.push([d, role, h]);
+  }
+  return out;
 }
 
 // ---- 埋める窓：赤い時間を押すと、すぐ入れる人（延ばす人）・入れ替えれば入れる人・入れない人とその理由。押せば入る ----
 let fillSel = null;   // {week, day, role, h}
 function openFill(role, h, d = tlDay) {
   tlDay = d;
+  if (!fillSel) pushLayer('sheet');
   fillSel = {week, day: d, role, h};
   render();
-  document.getElementById('fill').scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'nearest'});
+  // 押した時間が窓の上に見えるように、表を上へ寄せる（窓は画面の下から出る）
+  const c = document.querySelector('#timeline .hc.pick');
+  if (c) window.scrollTo({top: Math.max(0, scrollY + c.getBoundingClientRect().top - Math.min(220, innerHeight * 0.28)), behavior: calmMotion() ? 'auto' : 'smooth'});
 }
+// 窓を閉じる（端末の「戻る」で積んだ1段も戻す）
+function closeSheet() { if (fillSel) { fillSel = null; popLayers(['sheet']); } }
+let undoSnap = null;   // 1つ前の週の中身（おまかせ・窓で埋めた後に「元に戻す」）
+const snap = () => { undoSnap = {biz: S.biz, week, list: shifts().map(s => Object.assign({}, s)), absent: absentList().slice()}; };
 function renderFill() {
   const box = document.getElementById('fill'), f = fillSel;
-  if (!f || f.week !== week || f.day !== tlDay) { box.hidden = true; return; }
-  box.hidden = false;
+  const open = !!(f && f.week === week && f.day === tlDay && mode === 'manager' && tab === 'day');
+  box.hidden = !open;
+  document.body.classList.toggle('sheet-open', open);
+  if (!open) return;
   const t = T(), list = shifts(), body = document.getElementById('fillBody');
   const need = t.closed.includes(f.day) ? 0 : needAt(f.role, f.h);
   const have = list.filter(s => s.day === f.day && s.role === f.role && covers(s, f.h)).length;
-  document.getElementById('fillTitle').textContent = DAYS[f.day] + '曜 ' + f.h + '時の' + f.role + '：' + have + '人（要る人数 ' + need + '人）';
+  document.getElementById('fillTitle').textContent = DAYS[f.day] + '曜 ' + f.h + '時の' + f.role + (have < need ? '　あと' + (need - have) + '人' : '');
   body.textContent = '';
   if (have >= need) {
-    body.appendChild(el('p', 'done', 'この時間は埋まりました。'));
+    body.appendChild(el('p', 'done', '埋まりました！'));
+    const bar = el('div', 'doneBar');
     const next = t.roles.flatMap(r => gapsOf(t, list, f.day, r).map(h => [r, h])).sort((a, b) => a[1] - b[1])[0];
     if (next) {
-      const b = el('button', '', '次の足りない時間へ（' + next[0] + ' ' + next[1] + '時）');
+      const b = el('button', 'primary', '次の足りない時間へ（' + next[0] + ' ' + next[1] + '時）');
       b.type = 'button';
       b.id = 'fillNext';
       b.onclick = () => openFill(next[0], next[1]);
-      body.appendChild(b);
-    } else body.appendChild(el('p', 'note', DAYS[f.day] + '曜は、どの時間も足りています。'));
+      bar.appendChild(b);
+    }
+    if (undoSnap && undoSnap.week === week) {
+      const u = el('button', '', '元に戻す');
+      u.type = 'button';
+      u.id = 'fillUndo';
+      u.onclick = undo;
+      bar.appendChild(u);
+    }
+    body.appendChild(bar);
+    if (!next) body.appendChild(el('p', 'note', DAYS[f.day] + '曜は、どの時間も足りています。'));
     return;
   }
-  const o = optionsFor(t, list, S.staff, f.day, f.role, f.h);
-  const fills = x => f.role + 'の足りない時間を ' + x.gain + '時間ぶん埋める・人件費 ' + (x.cost >= 0 ? '+' : '−') + yen(Math.abs(x.cost));
+  const o = optionsFor(t, list, S.staff, f.day, f.role, f.h, absentList());
+  const money = x => '人件費 ' + (x.cost >= 0 ? '+' : '−') + yen(Math.abs(x.cost));
   // 延ばして休憩が増える時は、人件費が減ることがある（6時間を超えると45分）。そのわけを添える
   const breakNote = (a, b) => { const x = breakOf(toMin(a.end) - toMin(a.start)), y = breakOf(toMin(b.end) - toMin(b.start));
-    return y > x ? '（' + (y === 45 ? '6時間' : '8時間45分') + 'を超えるので、休憩が' + y + '分になります）' : ''; };
-  const opt = (x, line, sub) => {
+    return y > x ? '・休憩が' + y + '分に' : ''; };
+  const opt = (x, act, sub) => {
     const b = el('button', 'opt' + (x === o.best ? ' best' : ''));
     b.type = 'button';
     b.dataset.kind = x.kind;
     b.dataset.staff = x.q.id;
-    const head = el('b', '', line);
-    if (x === o.best) head.appendChild(el('span', 'tag', 'いちばん埋まる'));
+    const head = el('b', '', x.q.name + 'さん');
+    head.appendChild(el('span', 'act', act));
+    if (x === o.best) head.appendChild(el('span', 'tag', 'おすすめ'));
     b.append(head, el('small', '', sub));
-    b.onclick = e => { applyOption(shifts(), x, () => 'x' + (++S.seq)); fx('save', e.clientX, e.clientY); save(); render(); };
+    b.onclick = e => { snap(); applyOption(shifts(), x, () => 'x' + (++S.seq)); fx('save', e.clientX, e.clientY); save(); render(); };
     return b;
   };
-  body.appendChild(el('h3', '', 'すぐ入れる人'));
+  const range = x => short(x.start) + '〜' + short(x.end);
   if (o.direct.length) {
+    body.appendChild(el('h3', '', 'すぐ入れる'));
     const g = el('div', 'opts');
     for (const x of o.direct.slice(0, 4))
       g.appendChild(x.kind === 'extend'
-        ? opt(x, x.q.name + 'さん　' + short(x.start) + '–' + short(x.end) + (toMin(x.start) <= toMin(x.s.start) && toMin(x.end) >= toMin(x.s.end) ? ' に延ばす' : ' にずらす'),
-          '今は ' + short(x.s.start) + '–' + short(x.s.end) + '。' + fills(x) + breakNote(x.s, x))
-        : opt(x, x.q.name + 'さん　' + short(x.start) + '–' + short(x.end) + ' に入れる', '週あと' + (x.q.maxDays - daysOf(list, x.q.id)) + '日。' + fills(x)));
+        ? opt(x, (toMin(x.start) <= toMin(x.s.start) ? short(x.end) + 'まで延ばす' : range(x) + 'にずらす'),
+          '今は ' + short(x.s.start) + '〜' + short(x.s.end) + '・' + money(x) + breakNote(x.s, x))
+        : opt(x, range(x) + 'に入れる', '週あと' + (x.q.maxDays - daysOf(list, x.q.id)) + '日・' + money(x)));
     body.appendChild(g);
-  } else body.appendChild(el('p', 'note', 'いません。' + f.role + 'のできる人は、休みの希望か、週の上限か、この日はもう入っています（下の「入れない人」）。'));
+  }
   if (o.swap.length) {
-    body.appendChild(el('h3', '', '入れ替えれば入れる人'));
+    body.appendChild(el('h3', '', o.direct.length ? '入れ替えれば入れる' : 'そのまま入れる人はいません。入れ替えれば入れます'));
+    // 入る人ごとに1枚（いちばん良い交代の相手で）。同じ日を替われるほかの人は、名前だけ添える
     const g = el('div', 'opts'), seen = new Set();
     for (const x of o.swap) {
       if (g.children.length >= 4) break;
-      if (seen.has(x.q.id + '>' + x.to.id)) continue;   // 同じ2人の組は1つだけ（替わる人の顔ぶれを見せる）
-      seen.add(x.q.id + '>' + x.to.id);
-      g.appendChild(opt(x, x.q.name + 'さん　' + short(x.start) + '–' + short(x.end) + ' に入れる',
-        'かわりに、' + x.q.name + 'さんの' + DAYS[x.give.day] + '曜（' + short(x.give.start) + '–' + short(x.give.end) + ' ' + x.give.role + '）を' + x.to.name + 'さんに。' + fills(x)));
+      if (seen.has(x.q.id)) continue;
+      seen.add(x.q.id);
+      const also = [...new Set(o.swap.filter(y => y.q === x.q && y.give === x.give && y.to !== x.to).map(y => y.to.name + 'さん'))];
+      g.appendChild(opt(x, range(x) + 'に入れる', DAYS[x.give.day] + '曜（' + short(x.give.start) + '〜' + short(x.give.end) + '）は ' + x.to.name + 'さんに交代' +
+        (also.length ? '（' + also.slice(0, 2).join('・') + 'でも）' : '') + '・' + money(x)));
     }
     body.appendChild(g);
   }
+  if (!o.direct.length && !o.swap.length) body.appendChild(el('p', 'note', '決まりの上で入れる人がいません。人手不足のサインです（週の欄から、会社への報告文を作れます）。'));
   if (o.blocked.length) {
-    body.appendChild(el('h3', '', '入れない人'));
+    const det = el('details');
+    det.appendChild(el('summary', '', '入れない人（' + o.blocked.length + '人）とわけ'));
     const ul = el('ul', 'blocked');
     for (const x of o.blocked) { const li = el('li'); li.append(el('b', '', x.q.name + 'さん'), document.createTextNode('　' + x.why)); ul.appendChild(li); }
-    body.appendChild(ul);
+    det.appendChild(ul);
+    body.appendChild(det);
   }
-  body.appendChild(el('p', 'note', 'ここに出るのは、決まり（できる役割・休みの希望・週の日数と1日の時間の上限）の上で入れる人です。本人の都合は分からないので、声をかけて確かめてから入れてください。'));
+  body.appendChild(el('p', 'note', '本人の都合までは分からないので、声をかけてから入れてください。'));
 }
-document.getElementById('fillClose').onclick = () => { fillSel = null; render(); };
+document.getElementById('fillClose').onclick = () => { closeSheet(); render(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && fillSel) { closeSheet(); render(); } });
+// 窓の外（表のほかの所・上の欄）を押したら、しまう。赤い時間は、その時間の窓に替える。
+// 描き直しは押した物の働き（段を押して足す等）の後に回す（先に描き直すと、押した物が画面から外れる）
+document.addEventListener('click', e => {
+  if (!fillSel || e.target.closest('#fill, .hc.short, #toast, #editor')) return;
+  closeSheet();
+  setTimeout(render, 0);
+}, true);
 // 人の段の空いた所を押して足す：その時間に足りない役割があれば、それを埋める時間で。無ければ、その時間を含む型で
 function addAt(p, h, e) {
   const t = T(), list = shifts(), d = tlDay;
-  if (t.closed.includes(d) || h < t.open[0] || h >= t.open[1] || list.some(s => s.staff === p.id && s.day === d)) return;
+  if (t.closed.includes(d) || h < t.open[0] || h >= t.open[1] || absentOn(p.id, d) || list.some(s => s.staff === p.id && s.day === d)) return;
   let best = null;
   for (const role of p.roles) {
     const w = windowFor(t, p, h, gapsOf(t, list, d, role));
@@ -1047,6 +1213,9 @@ function renderAlerts() {
   ul.textContent = '';
   if (!list.length) ul.appendChild(el('li', 'none', 'いまは、知らせはありません'));
   for (const text of list) ul.appendChild(el('li', '', text));
+  // 決まり（上限・休みの希望・扶養）に触れる時だけ、週の欄に「知らせ ◯件」を出す（押すと開く）
+  document.getElementById('alertBox').hidden = !list.length;
+  document.getElementById('alertSum').textContent = '知らせが ' + list.length + '件あります（押すと開く）';
   return {list, ids};
 }
 
@@ -1105,47 +1274,58 @@ function renderCalendar() {
     box.appendChild(b);
   }
 }
-// 降りる：週と曜日をその日に合わせて、時間帯の表へ。端末の「戻る」と「‹ カレンダーへ」で1段ずつ戻る
-let drilled = false, ignorePop = false, calY = 0, drillFrom = 'cal';
+// ---- 段（カレンダー・週の表から降りた日／埋める窓）。1段ずつ履歴へ積み、端末の「戻る」で1段ずつ閉じる ----
+// 閉じる時は、閉じた段の数だけまとめて履歴を戻す（2回押しても戻りすぎない）
+const layers = [];
+let ignorePop = 0, calY = 0, drillFrom = 'cal', quietUntil = 0;
 const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function pushLayer(kind) { layers.push(kind); history.pushState({shiftLayer: layers.length}, ''); }
+function popLayers(kinds) {
+  let n = 0;
+  while (layers.length && kinds.includes(layers[layers.length - 1])) { layers.pop(); n++; }
+  if (n) { ignorePop++; history.go(-n); }
+}
+function setTab(name) {
+  fillSel = null;
+  popLayers(['sheet', 'drill']);
+  tab = name;
+  render();
+}
+// 降りる：週と曜日をその日に合わせて、時間帯の表へ
 function drill(k, e, from) {
   drillFrom = from;
-  if (from === 'cal') calY = scrollY;
+  calY = scrollY;
   week = mondayOf(dateOf(k));
   tlDay = (dateOf(k).getDay() + 6) % 7;
+  tab = 'day';
+  if (!layers.includes('drill')) pushLayer('drill');
   render();
-  if (drilled) history.replaceState({shiftDay: k}, '');
-  else { history.pushState({shiftDay: k}, ''); drilled = true; }
   const card = document.getElementById('tlCard');
-  card.scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'start'});
+  card.scrollIntoView({behavior: 'auto', block: 'start'});
   card.classList.remove('flash');
   void card.offsetWidth;
   card.classList.add('flash');
   if (e) fx('drill', e.clientX, e.clientY);
 }
-function showCal() {
-  const b = calmMotion() ? 'auto' : 'smooth';
-  if (drillFrom === 'cal') window.scrollTo({top: calY, behavior: b});
-  else document.getElementById('calCard').scrollIntoView({behavior: b, block: 'start'});
-}
-function leaveDrill() {   // 降りた段をその場で閉じ、履歴は1つだけ戻す（2回押しても戻りすぎない）
-  if (!drilled) return false;
-  drilled = false;
-  ignorePop = true;
-  history.back();
-  return true;
+function backFromDrill() {
+  tab = drillFrom;
+  render();
+  window.scrollTo({top: calY, behavior: 'auto'});
 }
 addEventListener('popstate', () => {
-  if (ignorePop) { ignorePop = false; return; }
-  if (drilled) { drilled = false; showCal(); }
+  if (ignorePop) { ignorePop--; return; }
+  const k = layers.pop();
+  if (k === 'sheet') { fillSel = null; render(); }
+  else if (k === 'drill') { fillSel = null; backFromDrill(); }
 });
 document.getElementById('toCal').onclick = () => {
-  const k = shiftDate(week, tlDay), dt = dateOf(k);
-  if (drillFrom !== 'cal' || !drilled) calMonth = dt.getFullYear() * 12 + dt.getMonth();
-  leaveDrill();
-  render();
-  showCal();
+  fillSel = null;
+  popLayers(['sheet', 'drill']);
+  quietUntil = performance.now() + 450;   // 2回押した2回目が、下に出た物を押さないように
+  backFromDrill();
 };
+// 閉じた直後の押しは、下に出た物を押したことにしない
+document.addEventListener('click', e => { if (performance.now() < quietUntil) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 document.getElementById('prevMonth').onclick = () => { calMonth--; render(); };
 document.getElementById('nextMonth').onclick = () => { calMonth++; render(); };
 document.getElementById('thisMonth').onclick = () => { calMonth = new Date().getFullYear() * 12 + new Date().getMonth(); render(); };
@@ -1155,14 +1335,7 @@ function fx(kind, x, y) { if (window.DECO) window.DECO.fx(kind, x, y); }
 // 足りない時間が減った・その日が埋まった時に、飾りへ知らせる（週や業態を切りかえた時は比べない）
 let lastShort = null;
 function noteShort() {
-  const t = T();
-  let wk = 0, dy = 0;
-  for (let d = 0; d < 7; d++) {
-    if (t.closed.includes(d)) continue;
-    const day = shifts().filter(s => s.day === d);
-    for (const role of t.roles) for (let h = t.open[0]; h < t.open[1]; h++)
-      if (day.filter(s => s.role === role && covers(s, h)).length < needOf(t, role, h)) { wk++; if (d === tlDay) dy++; }
-  }
+  const c = shortCells(), wk = c.length, dy = c.filter(x => x[0] === tlDay).length;
   const key = S.biz + week + ':' + tlDay;
   if (lastShort && lastShort.key === key) {
     if (dy === 0 && lastShort.dy > 0) fx('dayfill');
@@ -1170,40 +1343,6 @@ function noteShort() {
   }
   lastShort = {key, wk, dy};
 }
-function renderCoverage() {
-  const t = T();
-  const box = document.getElementById('coverage');
-  box.textContent = '';
-  for (const role of t.roles) {
-    const wrap = el('div');
-    wrap.appendChild(el('b', '', role));
-    const tbl = el('table');
-    const hr = el('tr');
-    hr.appendChild(el('th', '', ''));
-    for (let h = t.open[0]; h < t.open[1]; h++) hr.appendChild(el('th', '', String(h)));
-    const th = el('thead'); th.appendChild(hr); tbl.appendChild(th);
-    for (let d = 0; d < 7; d++) {
-      const tr = el('tr');
-      tr.appendChild(el('th', '', DAYS[d]));
-      for (let h = t.open[0]; h < t.open[1]; h++) {
-        const need = needAt(role, h);
-        const have = shifts().filter(s => s.day === d && s.role === role &&
-          Math.min(toMin(s.end), (h + 1) * 60) - Math.max(toMin(s.start), h * 60) >= 30).length;
-        let cls = 'ok';
-        if (t.closed.includes(d)) cls = 'closed';
-        else if (have < need) cls = 'short';
-        else if (have > need) cls = 'over';
-        const td = el('td', cls, cls === 'closed' ? '' : String(have));
-        if (cls === 'short') { td.title = DAYS[d] + '曜 ' + h + '時：押すと、入れる人の候補'; td.onclick = () => openFill(role, h, d); }
-        tr.appendChild(td);
-      }
-      tbl.appendChild(tr);
-    }
-    wrap.appendChild(tbl);
-    box.appendChild(wrap);
-  }
-}
-
 function renderPeople() {
   const box = document.getElementById('people');
   if (box.contains(document.activeElement)) return;   // 打っている最中は描き直さない
@@ -1380,6 +1519,23 @@ document.getElementById('edSave').onclick = () => {
   }
   closeEditor();
 };
+// 急な休み：その人のシフトを外し、足りなくなった時間の「埋める窓」を開く（代わりの人が出る）。「元に戻す」で休む前に戻せる
+document.getElementById('edAbsent').onclick = e => {
+  const s = shifts().find(x => x.id === editing);
+  closeEditor();
+  if (!s) return;
+  const t = T(), p = person(s.staff), a = toMin(s.start), z = toMin(s.end);
+  snap();
+  S.weeks[week] = shifts().filter(x => x.id !== s.id);
+  S.absent[week] = absentList().concat([[s.staff, s.day]]);
+  save();
+  fx('delete', e.clientX, e.clientY);
+  tlDay = s.day;
+  tab = 'day';
+  const gap = gapsOf(t, shifts(), s.day, s.role).find(h => ov(a, z, h) >= 30);
+  if (gap !== undefined) openFill(s.role, gap, s.day);
+  else { render(); toast([(p ? p.name + 'さんを' : '') + 'お休みにしました', 'ほかの人で足りています'], true); }
+};
 document.getElementById('edDelete').onclick = () => {
   const r = document.getElementById('edDelete').getBoundingClientRect();
   fx('delete', r.left + r.width / 2, r.top);
@@ -1462,7 +1618,7 @@ document.getElementById('importFile').addEventListener('change', e => {
 });
 
 // ---- 週・業態・予算 ----
-function go(k) { week = k; fillSel = null; render(); }
+function go(k) { week = k; closeSheet(); render(); }
 document.getElementById('prevWeek').onclick = () => go(shiftDate(week, -7));
 document.getElementById('nextWeek').onclick = () => go(shiftDate(week, 7));
 document.getElementById('thisWeek').onclick = () => go(mondayOf(new Date()));
@@ -1481,7 +1637,8 @@ bizSel.onchange = () => {
   if (!confirm(TEMPLATES[bizSel.value].label + 'の見本に切りかえます。いまの表と人の設定は消えます。よろしいですか？')) { bizSel.value = S.biz; return; }
   S = fresh(bizSel.value);
   week = mondayOf(new Date());
-  fillSel = null;
+  closeSheet();
+  undoSnap = null;
   save(); render();
 };
 document.getElementById('budget').addEventListener('input', e => {
@@ -1498,12 +1655,59 @@ document.getElementById('addPerson').onclick = () => {
 };
 
 document.getElementById('viewManager').onclick = () => { mode = 'manager'; render(); fx('view'); };
-document.getElementById('viewStaff').onclick = () => { leaveDrill(); mode = 'staff'; render(); window.scrollTo(0, 0); fx('view'); };
+document.getElementById('viewStaff').onclick = () => { fillSel = null; popLayers(['sheet', 'drill']); mode = 'staff'; render(); window.scrollTo(0, 0); fx('view'); };
 document.getElementById('me').onchange = e => { me = e.target.value; render(); };
+for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => setTab(b.dataset.tab);
+
+// ---- 使い方の3つ（閉じたら、この端末では次から出さない）----
+const GUIDE = 'shift-guide-ok';
+try { if (localStorage.getItem(GUIDE)) document.getElementById('guide').hidden = true; } catch (e) {}
+document.getElementById('guideOk').onclick = () => { document.getElementById('guide').hidden = true; try { localStorage.setItem(GUIDE, '1'); } catch (e) {} };
+
+// ---- おまかせで埋める：この週の足りない時間を、窓の「いちばん埋まる手」と同じ考え方で、まとめて埋める ----
+// 見るのは決まり（役割・休みの希望・週の日数と1日の時間の上限）だけ。入れ替えも使う。押す前の週は「元に戻す」で戻せる
+let toastTimer = 0;
+function toast(lines, withUndo) {
+  const tb = document.getElementById('toast');
+  const tx = document.getElementById('toastText');
+  tx.textContent = '';
+  tx.append(el('b', '', lines[0]), el('small', '', lines[1] || ''));
+  document.getElementById('undoBtn').hidden = !withUndo;
+  tb.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { tb.hidden = true; }, 9000);
+}
+function undo() {
+  if (!undoSnap || undoSnap.biz !== S.biz) return;
+  week = undoSnap.week;
+  S.weeks[week] = undoSnap.list;
+  S.absent[week] = undoSnap.absent;
+  undoSnap = null;
+  save();
+  render();
+  toast(['元に戻しました'], false);
+}
+document.getElementById('undoBtn').onclick = undo;
+document.getElementById('autoFill').onclick = e => {
+  const t = T(), list = shifts(), n0 = shortCells().length, c0 = weekCost();
+  if (!n0) return;
+  closeSheet();
+  snap();
+  autoFill(t, list, S.staff, [0, 1, 2, 3, 4, 5, 6].filter(d => !t.closed.includes(d)), absentList());
+  for (const s of list) if (!s.id) s.id = 'x' + (++S.seq);
+  const n1 = shortCells().length, dc = weekCost() - c0;
+  save();
+  render();
+  fx('save', e.clientX, e.clientY);
+  if (n1 === n0) { undoSnap = null; toast(['決まりの上で、ほかに入れる人がいません', '人手が足りていません。週の欄から、会社への報告文を作れます'], false); return; }
+  const b = S.budget[week], over = typeof b === 'number' ? weekCost() - b : 0;
+  toast([(n1 ? 'のべ' + (n0 - n1) + '時間を埋めました（残り のべ' + n1 + '時間は、人手が足りません）' : '足りない時間を、全部埋めました'),
+    '人件費 ' + (dc >= 0 ? '+' : '−') + yen(Math.abs(dc)) + (over > 0 ? '（予算を ' + yen(over) + ' 超えます）' : '') + '。入れた人には、声をかけて確かめてから'], true);
+};
 
 // ---- 判定と書き出しのための口 ----
 window.SHIFT = {
-  state: () => JSON.parse(JSON.stringify({biz: S.biz, staff: S.staff, patterns: S.patterns, shifts: shifts(), week,
+  state: () => JSON.parse(JSON.stringify({biz: S.biz, staff: S.staff, patterns: S.patterns, shifts: shifts(), week, absent: absentList(),
     t: {open: T().open, need: T().need, roles: T().roles, closed: T().closed}})),
   day: () => tlDay,
   exportCSV,

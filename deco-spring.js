@@ -121,7 +121,7 @@ const icoCss = Object.entries(ICON).map(([k, v]) => `.th-spring h2[data-ico=${k}
 DECO.add('spring', {
   mascot: MASCOT,
   css: `
-body.th-spring{background:#fffaf6;color:${INK};--ink:${INK};--sub:${SUB};--line:#f3dfe5;--accent:${ROSE};--short:#c23a55;--ok:#3f7a3a;--warn:#a8452a;--over:#cde6f6}
+body.th-spring{background:#fffaf6;color:${INK};--ink:${INK};--sub:${SUB};--line:#f3dfe5;--accent:${ROSE};--short:#c23a55;--ok:#3f7a3a;--warn:#a8452a;--over:#cde6f6;--sheet:#fffaf6;--short-ink:#a52e47}
 .th-spring .deco-sky{background:url("${PAPER}") 0 0/200px 200px,radial-gradient(ellipse 50% 40% at 4% 6%,rgba(249,197,211,.45),transparent 70%),radial-gradient(ellipse 45% 40% at 98% 96%,rgba(185,220,176,.45),transparent 70%),radial-gradient(ellipse 40% 35% at 96% 12%,rgba(207,232,246,.5),transparent 70%)}
 .th-spring [data-ri="0"]{--rc:#a9d3f0}.th-spring [data-ri="1"]{--rc:#f7d56b}.th-spring [data-ri="2"]{--rc:#b9dd9e}.th-spring [data-ri="-1"]{--rc:#d9d0d4}
 /* ステージ */
@@ -228,7 +228,6 @@ ${icoCss}
 .th-spring .hc.over small{color:#33587a}
 .th-spring .hc.none{background:#f4eff1;color:#9a8f95}
 .th-spring .hc.none small{color:#9a8f95}
-.th-spring .tl-total .hc{background:#fbf1f4;color:${INK}}
 .th-spring .card.flash{animation:p-flash 1.4s ease-out}
 @keyframes p-flash{0%{box-shadow:0 0 0 4px rgba(228,111,146,.6),0 0 24px rgba(246,179,198,.8)}100%{box-shadow:0 0 0 1px #f6dde4,0 8px 22px rgba(220,150,170,.14)}}
 /* 週の表・型 */
@@ -245,12 +244,6 @@ ${icoCss}
 .th-spring .cell.over{outline-color:#e46f92;box-shadow:inset 0 0 18px rgba(246,179,198,.45)}
 .th-spring .grid tfoot td{color:${SUB}}
 .th-spring .ghost{box-shadow:0 10px 24px rgba(220,150,170,.45)}
-.th-spring .cov th{color:${SUB}}
-.th-spring .cov td{border-color:#fffefc}
-.th-spring .cov td.ok{background:#d4ecc8}
-.th-spring .cov td.short{background:#c23a55}
-.th-spring .cov td.over{background:#cde6f6}
-.th-spring .cov td.closed{background:#f1ecee}
 .th-spring #alerts li{color:#a8452a}
 .th-spring .none{color:#3f7a3a}
 .th-spring .person{background:#fff;border:1px solid #f3d3dc;border-radius:14px}

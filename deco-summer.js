@@ -145,7 +145,7 @@ const INK = '#3a2a20', SUB = '#7a5a3a', CREAM = '#fffaf0', EDGE = '#ecd2a6';
 DECO.add('summer', {
   mascot: MASCOT,
   css: `
-body.th-summer{background:#fbf3e2;color:${INK};--ink:${INK};--sub:${SUB};--line:#f1e2c4;--accent:#1f6fb0;--short:#cc3a2e;--ok:#2f8a5c;--warn:#a84a14;--over:#a9d8f5}
+body.th-summer{background:#fbf3e2;color:${INK};--ink:${INK};--sub:${SUB};--line:#f1e2c4;--accent:#1f6fb0;--short:#cc3a2e;--ok:#2f8a5c;--warn:#a84a14;--over:#a9d8f5;--sheet:#fffbf2}
 .th-summer .deco-sky{background:url("${GRAIN}") 0 0/140px 140px,radial-gradient(ellipse 70% 40% at 50% 0%,#c9effa 0%,transparent 70%),linear-gradient(180deg,#e3f6fb 0%,#fbf3e2 42%,#f8e7c6 100%)}
 .th-summer [data-ri="0"]{--rc:#86cff2}.th-summer [data-ri="1"]{--rc:#ffc94a}.th-summer [data-ri="2"]{--rc:#a5e0b6}.th-summer [data-ri="-1"]{--rc:#d4cbbd}
 /* ステージ */
@@ -263,7 +263,6 @@ ${icoCss}
 .th-summer .hc.over small{color:#2f5878}
 .th-summer .hc.none{background:#f1e9da;color:#9a8c76}
 .th-summer .hc.none small{color:#9a8c76}
-.th-summer .tl-total .hc{background:#f6ead2;color:${INK}}
 .th-summer .card.flash{animation:s-flash 1.4s steps(7)}
 @keyframes s-flash{0%{box-shadow:0 0 0 5px #ffd23f,0 6px 0 ${EDGE}}100%{box-shadow:0 6px 0 ${EDGE},0 12px 22px rgba(170,120,60,.16)}}
 /* 週の表・型 */
@@ -280,12 +279,6 @@ ${icoCss}
 .th-summer .cell.over{outline-color:#3fa7f5;box-shadow:inset 0 0 0 3px #bfe3f7}
 .th-summer .grid tfoot td{color:${SUB}}
 .th-summer .ghost{box-shadow:0 8px 0 rgba(150,100,40,.25),0 14px 20px rgba(0,0,0,.2)}
-.th-summer .cov th{color:${SUB}}
-.th-summer .cov td{border-color:${CREAM}}
-.th-summer .cov td.ok{background:#bfe8cb}
-.th-summer .cov td.short{background:#cc3a2e}
-.th-summer .cov td.over{background:#a9d8f5}
-.th-summer .cov td.closed{background:#efe6d6}
 .th-summer #alerts li{color:#a84a14}
 .th-summer .none{color:#2f8a5c}
 .th-summer .person{background:#fffdf7;border:0;border-radius:16px;box-shadow:0 3px 0 ${EDGE}}

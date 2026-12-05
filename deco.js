@@ -168,7 +168,7 @@ const ranges = hs => {
   }
   return out.join('・');
 };
-const TIPS = ['カレンダーの日を押すと、その日の時間帯の表へ行けるよ', '帯はドラッグで動かせるよ。右の端を引くと長さも変わるよ', '週の表へは、上の型をドラッグして置けるよ'];
+const TIPS = ['急に休む人が出たら、その人の帯を押して「急な休み」にしてね。代わりの人が出るよ', '帯はドラッグで動かせるよ。右の端を引くと長さも変わるよ', 'カレンダーの日を押すと、その日の表が開くよ'];
 let talks = 0;
 function line() {
   const L = window.SHIFT && window.SHIFT.look ? window.SHIFT.look() : null;

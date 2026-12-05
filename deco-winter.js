@@ -3,7 +3,7 @@
    表の部品＝夜のガラスの板。帯とシフトは役割の色に光る管、足りないマスは赤くゆっくり脈打つ。
    にじむ光は絵に焼き、動きは transform と opacity だけ（成果物の基本 2. 動き）。窓は開いた時に決まった乱数で作る（ファイルを軽く） */
 (() => {
-const C = {pink: '#ff4fa3', cyan: '#3fe3ff', green: '#43ff8e', yellow: '#ffe45c', red: '#ff3a4f', white: '#fff3d6', violet: '#b98cff', amber: '#ffb547', orange: '#ff9b3d'};
+const C = {gold: '#ffd36b', cyan: '#3fe3ff', green: '#43ff8e', yellow: '#ffe45c', red: '#e8555c', white: '#fff3d6', violet: '#b98cff', amber: '#ffb547', orange: '#ff9b3d'};
 const enc = s => 'data:image/svg+xml,' + encodeURIComponent(s);
 const GLOW = '<filter id="g" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>';
 const svgx = (w, h, defs, body, par) => enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"${par ? ` preserveAspectRatio="${par}"` : ''}><defs>${GLOW}${defs}</defs>${body}</svg>`);
@@ -31,17 +31,17 @@ const MASCOT = {
     tube('M17 37A9 9 0 0 1 31 25', C.cyan, 3) + tube('M69 25A9 9 0 0 1 83 37', C.cyan, 3) +
     `<circle cx="50" cy="56" r="27" fill="${C.cyan}" opacity=".07"/>` + tube(ring(50, 56, 28), C.cyan, 3.2) +
     tube('M50 32v3M50 77v3M26 56h3M71 56h3', C.cyan, 1.5) +
-    dot(35, 62, 2.2, C.pink) + dot(65, 62, 2.2, C.pink) +
+    dot(35, 62, 2.2, C.gold) + dot(65, 62, 2.2, C.gold) +
     tube('M40 83L36 92M60 83L64 92', C.cyan, 2.6) +
     (XMAS ? tube('M36 31Q45 7 71 10Q64 20 64 29', C.red, 3) + tube('M33 33Q50 25 68 31', C.white, 3.4) + dot(73, 10, 3.2, C.white)
-      : tube('M35 32Q36 14 51 13Q66 14 67 30', C.violet, 3) + tube('M44 15.5Q43 23 43 29M51 13V28M58 15.5Q59 23 59 29', C.violet, 1.2) + tube('M33 33Q50 25 68 31', C.cyan, 3.4) + dot(51, 9, 3.4, C.pink))),
+      : tube('M35 32Q36 14 51 13Q66 14 67 30', C.violet, 3) + tube('M44 15.5Q43 23 43 29M51 13V28M58 15.5Q59 23 59 29', C.violet, 1.2) + tube('M33 33Q50 25 68 31', C.cyan, 3.4) + dot(51, 9, 3.4, C.gold))),
   eyes: svg(100, 100, tube('M42 49v7M58 49v7', C.white, 2.8)),
-  happy: svg(100, 100, tube('M43 64Q50 71 57 64', C.pink, 2.3)),
-  worried: svg(100, 100, tube('M45 68Q50 63.5 55 68', C.pink, 2.2) + tube('M37.5 47.5L45 44.5M62.5 47.5L55 44.5', C.white, 1.6) + dot(70, 44, 1.8, C.cyan))
+  happy: svg(100, 100, tube('M43 64Q50 71 57 64', C.gold, 2.3)),
+  worried: svg(100, 100, tube('M45 68Q50 63.5 55 68', C.gold, 2.2) + tube('M37.5 47.5L45 44.5M62.5 47.5L55 44.5', C.white, 1.6) + dot(70, 44, 1.8, C.cyan))
 };
 
 // ---- ステージの層 ----
-const WIN = ['#ffd36b', '#ffe7a3', '#7fe7ff', '#ff9bd2', '#ffd36b'];
+const WIN = ['#ffd36b', '#ffe7a3', '#7fe7ff', '#c8f5d4', '#ffd36b'];
 const FAR = (() => {   // 遠くのビル街：もやの中の小さな窓
   const R = rng(11);
   let x = -10, s = '';
@@ -86,7 +86,7 @@ const GROUND = (() => {
   let sp = '';
   for (let i = 0; i < 70; i++) sp += `<circle cx="${f0(R() * 1200)}" cy="${f0(200 + R() * 18)}" r="${(0.6 + R() * 1.2).toFixed(1)}" fill="#fff" opacity="${(0.5 + R() * 0.5).toFixed(2)}"/>`;
   return svgx(1200, 220, `<linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1eeff"/><stop offset="1" stop-color="#a9a1e0"/></linearGradient>`,
-    `<ellipse cx="1000" cy="212" rx="160" ry="10" fill="${C.pink}" opacity=".35" filter="url(#g)"/><ellipse cx="380" cy="214" rx="140" ry="8" fill="${C.cyan}" opacity=".28" filter="url(#g)"/>` +
+    `<ellipse cx="1000" cy="212" rx="160" ry="10" fill="${C.gold}" opacity=".35" filter="url(#g)"/><ellipse cx="380" cy="214" rx="140" ry="8" fill="${C.cyan}" opacity=".28" filter="url(#g)"/>` +
     `<path d="M0 198Q160 186 330 194T680 192T1000 190T1200 194V220H0Z" fill="url(#sn)"/>` + sp, 'xMinYMax slice');
 })();
 
@@ -95,17 +95,17 @@ const GROUND = (() => {
 const FONT = `'Segoe Script','Dancing Script',cursive`;
 const [SIGN_WORD, SIGN_X, SIGN_LEN] = XMAS ? ['Merry Christmas', 30, 300] : ['Snowy Night', 65, 230];
 const signText = more => `<text x="${SIGN_X}" y="47" textLength="${SIGN_LEN}" lengthAdjust="spacingAndGlyphs" font-family="${FONT}" font-size="42" font-style="italic" ${more}>${SIGN_WORD}</text>`;
-const SIGN = svg(360, 74, signText(`fill="${C.pink}" filter="url(#g)" opacity=".9"`) + signText(`fill="${C.pink}"`) + signText('fill="#ffe0ef" opacity=".55"') + tube('M70 62Q180 72 290 60', C.cyan, 2));
+const SIGN = svg(360, 74, signText(`fill="${C.gold}" filter="url(#g)" opacity=".9"`) + signText(`fill="${C.gold}"`) + signText('fill="#fff3c4" opacity=".55"') + tube('M70 62Q180 72 290 60', C.green, 2));
 const TREE_LINE = 'M70 16L44 58Q56 54 60 58L30 98Q48 92 56 98L16 146Q70 136 124 146L84 98Q92 92 110 98L80 58Q84 54 96 58Z';
 const TREE = svg(140, 190, `<path d="${TREE_LINE}" fill="${C.green}" opacity=".1"/>` + tube(TREE_LINE, C.green, 3) +
-  tube('M60 146V172H80V146', C.orange, 3) + tube('M50 70Q70 80 90 66M36 112Q70 126 104 108', C.pink, 2));
+  tube('M60 146V172H80V146', C.orange, 3) + tube('M50 70Q70 80 90 66M36 112Q70 126 104 108', C.gold, 2));
 const ORN = [
-  svg(140, 190, dot(56, 66, 3.4, C.pink) + dot(80, 92, 3.4, C.pink) + dot(42, 124, 3.4, C.pink) + dot(96, 128, 3.4, C.pink)),
+  svg(140, 190, dot(56, 66, 3.4, C.gold) + dot(80, 92, 3.4, C.gold) + dot(42, 124, 3.4, C.gold) + dot(96, 128, 3.4, C.gold)),
   svg(140, 190, dot(76, 48, 3.4, C.cyan) + dot(62, 102, 3.4, C.cyan) + dot(90, 116, 3.4, C.cyan) + dot(48, 86, 3.4, C.cyan)),
-  svg(140, 190, dot(86, 78, 3.4, C.yellow) + dot(56, 90, 3.4, C.yellow) + dot(70, 134, 3.4, C.yellow) + dot(66, 40, 3.4, C.yellow))];
+  svg(140, 190, dot(86, 78, 3.4, C.white) + dot(56, 90, 3.4, C.white) + dot(70, 134, 3.4, C.white) + dot(66, 40, 3.4, C.white))];
 const STAR = svg(40, 40, tube(starPath(20, 21, 15, 6.5, 5), C.yellow, 2.6));
 const GIFTS = svg(90, 60,
-  tube('M6 26H40V56H6Z', C.pink, 2.6) + tube('M23 26V56M6 38H40', C.white, 1.8) +
+  tube('M6 26H40V56H6Z', C.gold, 2.6) + tube('M23 26V56M6 38H40', C.white, 1.8) +
   tube('M23 26Q14 14 10 22Q14 27 23 26Q32 14 36 22Q32 27 23 26', C.white, 1.8) +
   tube('M48 36H82V56H48Z', C.cyan, 2.6) + tube('M65 36V56', C.yellow, 1.8) +
   tube('M65 36Q58 27 55 33Q58 37 65 36Q72 27 75 33Q72 37 65 36', C.yellow, 1.8));
@@ -122,11 +122,11 @@ const ICE = '#bfefff';
 const SNOWMAN = svg(140, 190, `<g fill="#17143c"><circle cx="70" cy="140" r="33"/><circle cx="70" cy="84" r="21"/></g><g fill="${ICE}" opacity=".1"><circle cx="70" cy="140" r="33"/><circle cx="70" cy="84" r="21"/></g>` +
   tube(ring(70, 140, 34), ICE, 3) + tube(ring(70, 84, 22), ICE, 3) +
   tube('M38 128L15 109M23 116L17 123M102 128L125 109M117 116L123 123', C.amber, 2.2) +
-  tube('M47 63H93M55 63V41H85V63', C.violet, 2.6) + tube('M55 57H85', C.pink, 2) +
-  tube('M70 87L85 90L70 93', C.orange, 2) + tube('M61 96Q70 101 79 96', C.pink, 1.8) +
+  tube('M47 63H93M55 63V41H85V63', C.violet, 2.6) + tube('M55 57H85', C.gold, 2) +
+  tube('M70 87L85 90L70 93', C.orange, 2) + tube('M61 96Q70 101 79 96', C.gold, 1.8) +
   tube('M49 103Q70 112 91 103M80 108Q85 117 81 127', C.red, 2.6) +
   dot(62, 80, 1.9, '#fff') + dot(78, 80, 1.9, '#fff') + tube('M24 176Q70 167 116 176', '#e9e6ff', 1.6));
-const BUTTONS = [[130, C.pink], [146, C.cyan], [160, C.yellow]].map(([y, c]) => svg(140, 190, dot(70, y, 3.4, c)));
+const BUTTONS = [[130, C.gold], [146, C.cyan], [160, C.yellow]].map(([y, c]) => svg(140, 190, dot(70, y, 3.4, c)));
 const FLAKE = svg(40, 40, tube('M20 5V35M7 12.5L33 27.5M7 27.5L33 12.5M16 8L20 12L24 8M16 32L20 28L24 32', '#9fe9ff', 2));
 const SHOOT = svg(220, 66, tube('M12 30Q100 36 186 46', C.cyan, 1) + tube('M90 38Q140 42 186 46', C.yellow, 1.8) + tube(starPath(197, 47, 11, 4.6, 5), C.yellow, 2.4));
 const SPARK = {};
@@ -135,8 +135,8 @@ for (const [k, c] of Object.entries(C))
 
 // ---- 見出しの絵（ネオンの線の絵）----
 const ICON = {
-  cal: svg(26, 26, tube('M5 7H21V21H5ZM5 11H21M9 4V8M17 4V8', C.cyan, 1.7) + dot(10, 15, 1, C.cyan) + dot(16, 15, 1, C.pink)),
-  time: svg(26, 26, tube(ring(13, 13, 8.5) + 'M13 8.5V13L16.5 15', C.pink, 1.8)),
+  cal: svg(26, 26, tube('M5 7H21V21H5ZM5 11H21M9 4V8M17 4V8', C.cyan, 1.7) + dot(10, 15, 1, C.cyan) + dot(16, 15, 1, C.gold)),
+  time: svg(26, 26, tube(ring(13, 13, 8.5) + 'M13 8.5V13L16.5 15', C.gold, 1.8)),
   grid: svg(26, 26, tube('M4 6H22V20H4ZM4 11H22M4 15.5H22M10 6V20M16 6V20', C.green, 1.5)),
   bell: svg(26, 26, tube('M7 18Q8 16 8 11Q8 6 13 6Q18 6 18 11Q18 16 19 18ZM11 21Q13 23 15 21', C.amber, 1.7)),
   chart: svg(26, 26, tube('M6 21V13M11 21V8M16 21V11M21 21V5M4 21H22', C.violet, 1.8)),
@@ -149,7 +149,10 @@ DECO.add('winter', {
   mascot: MASCOT,
   css: `
 html:has(body.th-winter){color-scheme:dark}
-body.th-winter{background:#0c0a1e;color:#ecebff;--ink:#ecebff;--sub:#aaa5d8;--line:rgba(255,255,255,.1);--accent:#ff4fa3;--short:#ff3b5c;--ok:#43ff8e;--warn:#ffb547;--over:#3fe3ff}
+body.th-winter{background:#0c0a1e;color:#ecebff;--ink:#ecebff;--sub:#aaa5d8;--line:rgba(255,255,255,.1);--accent:#ffd36b;--short:#ef5d6e;--ok:#43ff8e;--warn:#ffb547;--over:#3fe3ff;--sheet:#1b1742;--accent-bg:#1f7a4d;--short-bg:#b8364a}
+.th-winter button.primary{background:linear-gradient(180deg,#ffe08a,#f2bc3f);color:#241a05}
+.th-winter button.primary:not(:disabled){box-shadow:0 0 16px rgba(255,211,107,.5)}
+.th-winter .tabs button[aria-selected=true]{box-shadow:0 0 14px rgba(62,214,138,.45)}
 .th-winter .deco-sky{background:radial-gradient(ellipse 80% 50% at 50% 0%,#241d55 0%,transparent 70%),linear-gradient(180deg,#120f2e 0%,#0b091b 100%)}
 .th-winter [data-ri="0"]{--rc:#3fe3ff}.th-winter [data-ri="1"]{--rc:#ffb547}.th-winter [data-ri="2"]{--rc:#b98cff}.th-winter [data-ri="-1"]{--rc:#9aa3ad}
 /* ステージ */
@@ -160,8 +163,8 @@ body.th-winter .stage{height:224px;background:linear-gradient(180deg,#0e0b26 0%,
 .th-winter .w-blink{animation:w-win 7s steps(1) infinite}
 .th-winter .w-blink.b{animation-duration:11s;animation-delay:-5s}
 @keyframes w-win{0%,48%{opacity:0}49%,100%{opacity:1}}
-.th-winter .stage h1{color:#fff;padding:4px 14px 6px;margin:4px 0 0;border:2px solid #ff4fa3;border-radius:14px;background:rgba(20,16,46,.55);box-shadow:0 0 10px rgba(255,79,163,.8),inset 0 0 12px rgba(255,79,163,.45);text-shadow:0 0 3px #fff,0 0 10px #3fe3ff,0 0 22px rgba(63,227,255,.9);letter-spacing:.06em;animation:w-on 1.6s steps(1) both}
-.th-winter .stage h1 small{color:#ffe0ef;text-shadow:0 0 8px #ff4fa3}
+.th-winter .stage h1{color:#fff;padding:4px 14px 6px;margin:4px 0 0;border:2px solid #3ed68a;border-radius:14px;background:rgba(20,16,46,.55);box-shadow:0 0 10px rgba(62,214,138,.7),inset 0 0 12px rgba(62,214,138,.35);text-shadow:0 0 3px #fff,0 0 10px #ffd36b,0 0 22px rgba(255,211,107,.8);letter-spacing:.06em;animation:w-on 1.6s steps(1) both}
+.th-winter .stage h1 small{color:#fff3c4;text-shadow:0 0 8px #ffd36b}
 @media (min-width:641px){.th-winter .stage h1{font-size:26px}}
 @keyframes w-on{0%{opacity:.15}12%{opacity:.9}16%{opacity:.25}24%{opacity:1}30%{opacity:.5}36%,100%{opacity:1}}
 /* 同じ要素に濃さの動きを2つ重ねると、ブラウザは合成で動かせず毎コマ描き直す（パソコンの大きさで主スレッド 80%）。灯る＝外の箱・点滅＝中の絵に分ける */
@@ -192,21 +195,21 @@ body.th-winter .stage{height:224px;background:linear-gradient(180deg,#0e0b26 0%,
 .th-winter .deco-sw{background:rgba(12,10,30,.62);padding:4px 6px;border-radius:999px;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
 .th-winter .deco-sw .lab{color:#c9c4ee;margin-left:4px}
 .th-winter .deco-sw button{background:rgba(12,10,30,.6);border-color:rgba(255,255,255,.3);color:#f1efff}
-.th-winter .deco-sw button[aria-pressed=true]{background:#ff4fa3;border-color:#ff8ac6;box-shadow:0 0 10px rgba(255,79,163,.7)}
-.th-winter .deco-say{background:#1c1844;color:#fff;border:1.5px solid #ff4fa3;box-shadow:0 0 16px rgba(255,79,163,.55);right:146px;top:16px}
-.th-winter .deco-say::after{border-left-color:#ff4fa3}
+.th-winter .deco-sw button[aria-pressed=true]{background:#1f7a4d;border-color:#5fe0a0;box-shadow:0 0 10px rgba(62,214,138,.6)}
+.th-winter .deco-say{background:#1c1844;color:#fff;border:1.5px solid #ffd36b;box-shadow:0 0 16px rgba(255,211,107,.4);right:146px;top:16px}
+.th-winter .deco-say::after{border-left-color:#ffd36b}
 .th-winter .snow{display:block;border-radius:50%;background:radial-gradient(circle,#fff 0 30%,rgba(255,255,255,.45) 45%,transparent 70%)}
 .th-winter .deco-side{display:none}
 /* 画面の切りかえ */
 .th-winter .viewsw{background:rgba(255,255,255,.05);padding:4px;border-radius:16px;border:1px solid rgba(255,255,255,.1);max-width:460px}
 .th-winter .viewsw button{border:0;background:transparent;color:#cfcaf5}
-.th-winter .viewsw button[aria-pressed=true]{background:linear-gradient(180deg,#ff6bb5,#ff3d98);color:#fff;box-shadow:0 0 14px rgba(255,79,163,.6)}
+.th-winter .viewsw button[aria-pressed=true]{background:linear-gradient(180deg,#2a9a62,#1f7a4d);color:#fff;box-shadow:0 0 14px rgba(62,214,138,.45)}
 /* 板（カード） */
-.th-winter main>section.card{background:linear-gradient(180deg,rgba(38,32,82,.94),rgba(21,18,48,.96));border:1px solid rgba(255,255,255,.09);border-radius:18px;box-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);position:relative;--nc:#ff4fa3}
+.th-winter main>section.card{background:linear-gradient(180deg,rgba(38,32,82,.94),rgba(21,18,48,.96));border:1px solid rgba(255,255,255,.09);border-radius:18px;box-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);position:relative;--nc:#3ed68a}
 .th-winter main>section.card::before{content:"";position:absolute;left:22px;right:22px;top:-1px;height:2px;border-radius:2px;background:var(--nc);box-shadow:0 0 8px var(--nc),0 0 18px var(--nc);opacity:0}
 .th-winter main>section.card.lit::before{animation:w-on 1.2s steps(1) forwards}
 .th-winter main>section.card:has(h2[data-ico=cal]){--nc:#3fe3ff}
-.th-winter main>section.card:has(h2[data-ico=time]){--nc:#ff4fa3}
+.th-winter main>section.card:has(h2[data-ico=time]){--nc:#ffd36b}
 .th-winter main>section.card:has(h2[data-ico=grid]){--nc:#43ff8e}
 .th-winter main>section.card:has(h2[data-ico=bell]){--nc:#ffb547}
 .th-winter main>section.card:has(h2[data-ico=chart]){--nc:#b98cff}
@@ -226,7 +229,7 @@ ${icoCss}
 .th-winter :where(button:not(.deco-mascot):not(.dh)){background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);color:#ecebff;border-radius:12px;transition:border-color .15s,box-shadow .15s,background-color .15s}
 .th-winter :where(button:not(.deco-mascot):not(.dh)):hover{border-color:#3fe3ff;box-shadow:0 0 0 1px rgba(63,227,255,.35),0 0 12px rgba(63,227,255,.3)}
 .th-winter :where(button:not(.deco-mascot):not(.dh)):active{background:rgba(63,227,255,.2)}
-.th-winter .daytabs button[aria-pressed=true]{background:linear-gradient(180deg,#ff6bb5,#ff3d98);border-color:#ff8ac6;color:#fff;box-shadow:0 0 12px rgba(255,79,163,.6)}
+.th-winter .daytabs button[aria-pressed=true]{background:linear-gradient(180deg,#2a9a62,#1f7a4d);border-color:#5fe0a0;color:#fff;box-shadow:0 0 12px rgba(62,214,138,.45)}
 .th-winter input,.th-winter select,.th-winter #budget{background:rgba(8,6,24,.55);border:1px solid rgba(255,255,255,.2);color:#ecebff;border-radius:10px}
 .th-winter input:focus,.th-winter select:focus{outline:none;border-color:#3fe3ff;box-shadow:0 0 0 3px rgba(63,227,255,.25)}
 .th-winter select option{background:#1b1740;color:#ecebff}
@@ -239,14 +242,14 @@ ${icoCss}
 .th-winter .cal-day{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);color:#ecebff;border-radius:12px}
 .th-winter .cal-day:hover{border-color:rgba(63,227,255,.7);box-shadow:0 0 12px rgba(63,227,255,.3)}
 .th-winter .cal-day .cn{color:#aaa5d8}
-.th-winter .cal-day .cn b{color:#ff7d95;text-shadow:0 0 6px rgba(255,59,92,.8)}
+.th-winter .cal-day .cn b{color:#ff9a9a}
 .th-winter .cal-day .strip{height:6px;border-radius:4px}
 .th-winter .cal-day .strip i{background:#2ad884;opacity:.75}
-.th-winter .cal-day .strip i.short{background:#ff3b5c;opacity:1;box-shadow:0 0 5px #ff3b5c}
+.th-winter .cal-day .strip i.short{background:#e0606e;opacity:1}
 .th-winter .cal-day .strip i.none{background:rgba(255,255,255,.13);opacity:1}
 .th-winter .cal-day.today{border-color:#ffe45c;box-shadow:0 0 0 1px #ffe45c,0 0 14px rgba(255,228,92,.35)}
 .th-winter .cal-day.today .dn::after{color:#ffe45c}
-.th-winter .cal-day.sel{outline:2px solid #ff4fa3;outline-offset:1px;box-shadow:0 0 16px rgba(255,79,163,.55)}
+.th-winter .cal-day.sel{outline:2px solid #ffd36b;outline-offset:1px;box-shadow:0 0 14px rgba(255,211,107,.4)}
 .th-winter .cal-day.blank .cn{color:#8f89c4}
 /* 時間帯の表 */
 .th-winter .tl-name{background:#1e1a46;color:#ecebff}
@@ -261,19 +264,18 @@ ${icoCss}
 .th-winter .tl-bar.warn,.th-winter .shift.warn{border-color:#ffb547;box-shadow:0 0 0 2px #ffb547,0 0 16px #ffb547}
 .th-winter .hc{background:rgba(42,216,132,.15);color:#c6ffe0;border-left:1px solid rgba(0,0,0,.3);position:relative}
 .th-winter .hc small{color:#86d6aa}
-.th-winter .hc.short{background:rgba(255,59,92,.3);color:#fff;box-shadow:inset 0 0 0 1.5px #ff3b5c;text-shadow:0 0 6px #ff3b5c}
+.th-winter .hc.short{background:rgba(232,93,108,.28);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(239,107,120,.9)}
 .th-winter .hc.short small{color:#ffd0d8}
-.th-winter .hc.short::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-shadow:0 0 14px 2px #ff3b5c;opacity:0;animation:w-pulse 2.4s ease-in-out infinite;pointer-events:none}
-@keyframes w-pulse{50%{opacity:.85}}
+.th-winter .hc.short::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;box-shadow:0 0 8px 1px rgba(239,107,120,.8);opacity:0;animation:w-pulse 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes w-pulse{50%{opacity:.5}}
 .th-winter .hc.over{background:rgba(63,227,255,.16);color:#cbf6ff}
 .th-winter .hc.over small{color:#9ad9e8}
 .th-winter .hc.none{background:rgba(255,255,255,.035);color:#6f6a9c}
 .th-winter .hc.none small{color:#6f6a9c}
-.th-winter .tl-total .hc{background:rgba(255,255,255,.06);color:#ecebff}
 .th-winter .card.flash{animation:w-flash 1.4s ease-out}
-@keyframes w-flash{0%{box-shadow:0 0 0 3px #ff4fa3,0 0 30px rgba(255,79,163,.7)}100%{box-shadow:0 12px 30px rgba(0,0,0,.45)}}
+@keyframes w-flash{0%{box-shadow:0 0 0 3px #ffd36b,0 0 30px rgba(255,211,107,.5)}100%{box-shadow:0 12px 30px rgba(0,0,0,.45)}}
 /* 週の表・型 */
-.th-winter .pattern{background:rgba(255,79,163,.1);border:1.5px solid #ff4fa3;color:#ffe0ef;box-shadow:0 0 10px rgba(255,79,163,.35);border-radius:12px}
+.th-winter .pattern{background:rgba(62,214,138,.1);border:1.5px solid #3ed68a;color:#dcffe9;box-shadow:0 0 10px rgba(62,214,138,.3);border-radius:12px}
 .th-winter .grid thead th{background:#241f55;color:#d8d4ff}
 .th-winter .grid thead th button.dh{color:#d8d4ff}
 .th-winter .grid th.who{background:#1e1a46;color:#ecebff}
@@ -285,18 +287,12 @@ ${icoCss}
 .th-winter .cell.closed{background:rgba(0,0,0,.28)}
 .th-winter .cell.over{outline-color:#3fe3ff;box-shadow:inset 0 0 18px rgba(63,227,255,.35)}
 .th-winter .grid tfoot td{color:#aaa5d8}
-.th-winter .ghost{box-shadow:0 0 26px rgba(255,79,163,.8)}
-.th-winter .cov th{color:#8f89c4}
-.th-winter .cov td{border-color:#1a1640}
-.th-winter .cov td.ok{background:rgba(42,216,132,.3);color:#d7ffe9}
-.th-winter .cov td.short{background:#ff3b5c;box-shadow:0 0 6px #ff3b5c}
-.th-winter .cov td.over{background:rgba(63,227,255,.38);color:#eafcff}
-.th-winter .cov td.closed{background:rgba(255,255,255,.05)}
+.th-winter .ghost{box-shadow:0 0 26px rgba(62,214,138,.7)}
 .th-winter #alerts li{color:#ffcf7a}
 .th-winter .none{color:#43ff8e}
 .th-winter .person{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.1)}
 .th-winter #compare th,.th-winter #compare td{border-bottom-color:rgba(255,255,255,.1)}
-.th-winter #editor{background:rgba(20,17,46,.97);border-top:2px solid #ff4fa3;color:#ecebff;box-shadow:0 -8px 30px rgba(0,0,0,.55),0 -2px 18px rgba(255,79,163,.4)}
+.th-winter #editor{background:rgba(20,17,46,.97);border-top:2px solid #3ed68a;color:#ecebff;box-shadow:0 -8px 30px rgba(0,0,0,.55),0 -2px 18px rgba(62,214,138,.35)}
 /* スタッフの画面 */
 .th-winter .myday{background:linear-gradient(180deg,rgba(44,37,94,.9),rgba(26,22,58,.92));border:1px solid rgba(255,255,255,.1);border-radius:16px}
 .th-winter .myday .mytime{color:#fff;text-shadow:0 0 6px #3fe3ff,0 0 18px rgba(63,227,255,.6);font-variant-numeric:tabular-nums}
@@ -343,7 +339,7 @@ ${icoCss}
     K.depth([[far, 0.32], [near, 0.16]]);
     K.lightCards();   // 板が初めて画面に入った時に、ふちのネオンが灯る
 
-    const cols = ['pink', 'cyan', 'yellow', 'green', 'white', 'violet'];
+    const cols = ['gold', 'cyan', 'green', 'white', 'yellow'];
     const pick = i => img(SPARK[cols[i % cols.length]]);
     let partyTimer = 0;
     const party = () => { tree.classList.add('party'); clearTimeout(partyTimer); partyTimer = setTimeout(() => tree.classList.remove('party'), 2700); };
