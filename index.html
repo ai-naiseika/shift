@@ -176,6 +176,7 @@ body:not(.staff) .staff-only{display:none !important}
 .daytabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .tlwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 #timeline{--col:72px;position:relative;font-size:12.5px;width:max-content;min-width:100%}
+#timeline.is-closed{width:auto}
 .tl-name small,.myday .todo li span,.myday .with{word-break:keep-all;overflow-wrap:anywhere}
 .tl-row{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
 .tl-name{flex:none;width:112px;padding:6px 6px;position:sticky;left:0;z-index:2;background:#fff;font-size:13px;line-height:1.3}
@@ -203,6 +204,8 @@ body:not(.staff) .staff-only{display:none !important}
 .tl-name small.left.cap{color:var(--sub);font-weight:400}
 .tl-track[data-staff]{cursor:copy}
 .tl-hint{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:11.5px;color:var(--sub);pointer-events:none;white-space:nowrap}
+.daytabs .cl{display:inline-block;margin-left:5px;padding:0 6px;border-radius:999px;background:var(--sub);color:var(--sheet,#fff);font-style:normal;font-size:12px;font-weight:700;line-height:20px;vertical-align:1px}
+.tl-closed{margin:8px 0;padding:24px 14px;border:2px dashed var(--sub);border-radius:12px;color:var(--sub);font-size:15px;font-weight:700;text-align:center;white-space:pre-line;line-height:1.7}
 .daytabs .nb{display:inline-block;min-width:20px;height:20px;line-height:20px;margin-left:5px;border-radius:999px;background:var(--short-bg,var(--short));color:#fff;font-style:normal;font-size:12px;font-weight:800;text-align:center;padding:0 5px;vertical-align:1px}
 .fill{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:760px;max-height:min(60vh,560px);overflow:auto;overscroll-behavior:contain;z-index:45;
   background:var(--sheet,#fff);border:2px solid var(--accent);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25);padding:0 14px calc(14px + env(safe-area-inset-bottom))}
@@ -742,13 +745,18 @@ function renderTimeline(alerts) {
     b.dataset.day = d;
     b.setAttribute('aria-pressed', String(d === tlDay));
     const k = cells.filter(c => c[0] === d).length;   // その日の足りない時間（のべ）。どの日を開けばいいかが、曜日の札で分かる
+    const shut = t.closed.includes(d);
     if (k) b.appendChild(el('i', 'nb', String(k)));
-    b.setAttribute('aria-label', DAYS[d] + '曜 ' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日' + (k ? '・足りない時間 のべ' + k + '時間' : ''));
+    if (shut) b.appendChild(el('i', 'cl', '休'));
+    b.setAttribute('aria-label', DAYS[d] + '曜 ' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日' + (shut ? '・休業日' : k ? '・足りない時間 のべ' + k + '時間' : ''));
     b.onclick = () => { tlDay = d; closeSheet(); render(); };
     tabs.appendChild(b);
   }
   const box = document.getElementById('timeline');
   box.textContent = '';
+  // 休業日は、人の段の空の表を出さない（シフトが消えたように見える。2026-12-06 本人「なぜ最後の日曜日だけ空なのですか？」）
+  box.classList.toggle('is-closed', t.closed.includes(tlDay));   // 表は横に広がる作り。知らせの文は画面の幅で折り返す
+  if (t.closed.includes(tlDay)) { box.appendChild(el('p', 'tl-closed', DAYS[tlDay] + '曜は、この店の休業日です。\nシフトはありません。')); return; }
   const [o0, o1] = t.open;
   const col = parseFloat(getComputedStyle(box).getPropertyValue('--col')) || 56;
   const width = (o1 - o0) * col + 'px';
@@ -760,7 +768,6 @@ function renderTimeline(alerts) {
   head.appendChild(ht);
   box.appendChild(head);
   const list = shifts(), day = list.filter(s => s.day === tlDay);
-  const closed = t.closed.includes(tlDay);
   for (const p of S.staff) {
     const row = el('div', 'tl-row');
     const nm = el('div', 'tl-name', p.name);
@@ -771,7 +778,7 @@ function renderTimeline(alerts) {
     const off = p.off.includes(tlDay);
     const tr = track(off ? 'offwish' : '');
     tr.dataset.staff = p.id;
-    if (!closed && !day.some(x => x.staff === p.id))
+    if (!day.some(x => x.staff === p.id))
       tr.appendChild(el('span', 'tl-hint', absentOn(p.id, tlDay) ? '急な休み' : off ? '休みの希望' : left > 0 ? '押すと、シフトを足せます' : '週の上限まで入っています'));
     tr.addEventListener('click', e => { if (!e.target.closest('.tl-bar')) addAt(p, o0 + Math.floor((e.clientX - tr.getBoundingClientRect().left) / col), e); });
     for (const s of day.filter(x => x.staff === p.id)) {
@@ -799,7 +806,7 @@ function renderTimeline(alerts) {
     row.appendChild(lab);
     const tr = track();
     for (let h = o0; h < o1; h++) {
-      const need = closed ? 0 : needAt(role, h);
+      const need = needAt(role, h);
       const have = day.filter(s => s.role === role && covers(s, h)).length;
       const cls = have < need ? 'short' : have > need ? 'over' : need === 0 ? 'none' : '';
       const c = el('div', 'hc' + (cls ? ' ' + cls : ''));
@@ -1638,6 +1645,7 @@ bizSel.onchange = () => {
   if (!confirm(TEMPLATES[bizSel.value].label + 'の見本に切りかえます。いまの表と人の設定は消えます。よろしいですか？')) { bizSel.value = S.biz; return; }
   S = fresh(bizSel.value);
   week = mondayOf(new Date());
+  tlDay = openDay(tlDay);
   closeSheet();
   undoSnap = null;
   save(); render();
@@ -1726,6 +1734,14 @@ window.SHIFT = {
   }
 };
 
+// 開いた日が休業日なら、その週のいちばん近い営業日を見せる（日曜に開くと、休業日から始まっていた）
+function openDay(d) {
+  const c = T().closed;
+  for (let i = d; i < 7; i++) if (!c.includes(i)) return i;
+  for (let i = d - 1; i >= 0; i--) if (!c.includes(i)) return i;
+  return d;
+}
+tlDay = openDay(tlDay);
 render();
 </script>
 <script src="deco.js"></script>
